@@ -21,6 +21,7 @@ const SECCIONES = [
   { strId: "resumen", strTexto: "Resumen de cantidades" },
   { strId: "asistentes", strTexto: "Lista de asistentes" },
   { strId: "ausentes", strTexto: "Lista de ausentes" },
+  { strId: "expulsados", strTexto: "Lista de expulsados" },
   { strId: "inhabilitados", strTexto: "Inhabilitados con motivo" },
 ];
 
@@ -74,12 +75,13 @@ function nombreAula(strAula) {
   return /^aula/i.test(str) ? str : `Aula ${str}`;
 }
 
-// INGRESO | INHABILITADO | AUSENTE
+// INGRESO | EXPULSADO | INHABILITADO | AUSENTE
 // Igual que el archivo descargado: quien tiene un ingreso registrado cuenta como asistente,
 // aunque esté inhabilitado (ingreso excepcional) o haya sido expulsado después de ingresar.
 function estadoFila(f) {
   const str = String(f.estado || "").toUpperCase();
-  if (str === "INGRESO" || str === "RETIRADO") return "INGRESO";
+  if (str === "RETIRADO" || str === "EXPULSADO") return "EXPULSADO";
+  if (str === "INGRESO") return "INGRESO";
   if (str === "INHABILITADO" || f.habilitado === false || f.estadoHabilitacion === false) return "INHABILITADO";
   return "AUSENTE";
 }
@@ -107,14 +109,15 @@ function prepararFilas(listLista) {
 }
 
 function calcularResumen(listFilas) {
-  const objTotal = { numInscritos: 0, numAsistentes: 0, numAusentes: 0, numInhabilitados: 0 };
+  const objTotal = { numInscritos: 0, numAsistentes: 0, numAusentes: 0, numExpulsados: 0, numInhabilitados: 0 };
   const objAulas = new Map();
   for (const f of listFilas) {
-    if (!objAulas.has(f.strAula)) objAulas.set(f.strAula, { strAula: f.strAula, numInscritos: 0, numAsistentes: 0, numAusentes: 0, numInhabilitados: 0 });
+    if (!objAulas.has(f.strAula)) objAulas.set(f.strAula, { strAula: f.strAula, numInscritos: 0, numAsistentes: 0, numAusentes: 0, numExpulsados: 0, numInhabilitados: 0 });
     const objAula = objAulas.get(f.strAula);
     for (const obj of [objTotal, objAula]) {
       obj.numInscritos += 1;
-      if (f.strEstado === "INGRESO") obj.numAsistentes += 1;
+      if (f.strEstado === "EXPULSADO") obj.numExpulsados += 1;
+      else if (f.strEstado === "INGRESO") obj.numAsistentes += 1;
       else if (f.strEstado === "INHABILITADO") obj.numInhabilitados += 1;
       else obj.numAusentes += 1;
     }
@@ -161,18 +164,19 @@ function nombreArchivo(ex, strFormato) {
 function filasResumen(objResumen) {
   const listFilas = objResumen.listAulas.map((a) => ({ ...a, numPorcentaje: porcentaje(a.numAsistentes, a.numInscritos), boolTotal: false }));
   if (objResumen.listAulas.length > 1) {
-    listFilas.push({ strAula: "Total", numInscritos: objResumen.numInscritos, numAsistentes: objResumen.numAsistentes, numAusentes: objResumen.numAusentes, numInhabilitados: objResumen.numInhabilitados, numPorcentaje: objResumen.numPorcentaje, boolTotal: true });
+    listFilas.push({ strAula: "Total", numInscritos: objResumen.numInscritos, numAsistentes: objResumen.numAsistentes, numAusentes: objResumen.numAusentes, numExpulsados: objResumen.numExpulsados, numInhabilitados: objResumen.numInhabilitados, numPorcentaje: objResumen.numPorcentaje, boolTotal: true });
   }
   return listFilas;
 }
 
-const COLUMNAS_RESUMEN = ["Aula", "Inscritos", "Asistieron", "Ausentes", "Inhabilitados", "% de asistencia"];
+const COLUMNAS_RESUMEN = ["Aula", "Inscritos", "Asistieron", "Ausentes", "Expulsados", "Inhabilitados", "% de asistencia"];
 
 function VistaPreviaPdf({ objExamen, strDocente, objResumen, listFilas, objSecciones }) {
   const strEmision = new Date().toLocaleString("es-BO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const listAsistentes = listFilas.filter((f) => f.strEstado === "INGRESO");
   const listAusentes = listFilas.filter((f) => f.strEstado === "AUSENTE");
   const listInhabilitados = listFilas.filter((f) => f.strEstado === "INHABILITADO");
+  const listExpulsados = listFilas.filter((f) => f.strEstado === "EXPULSADO");
   const boolVariasAulas = objResumen.listAulas.length > 1;
   const strAulas = objExamen.listAulas.length ? objExamen.listAulas.join(", ") : objResumen.listAulas.map((a) => a.strAula).join(", ");
   const strGrupo = textoGrupoExamen(objExamen.nombreGrupo ?? objExamen.grupo);
@@ -218,8 +222,8 @@ function VistaPreviaPdf({ objExamen, strDocente, objResumen, listFilas, objSecci
       </div>
       {objSecciones.resumen && fnTabla(
         "Resumen", filasResumen(objResumen).map((r) => ({ ...r, strClave: r.strAula })),
-        ["Aula", "Inscr.", "Asist.", "Aus.", "Inhab.", "% asist."], "grid-cols-[1.4fr_repeat(5,1fr)]",
-        (r) => [r.boolTotal ? "Total" : aula(r), r.numInscritos, r.numAsistentes, r.numAusentes, r.numInhabilitados, `${r.numPorcentaje}%`],
+        ["Aula", "Inscr.", "Asist.", "Aus.", "Exp.", "Inhab.", "% asist."], "grid-cols-[1.3fr_repeat(6,1fr)]",
+        (r) => [r.boolTotal ? "Total" : aula(r), r.numInscritos, r.numAsistentes, r.numAusentes, r.numExpulsados, r.numInhabilitados, `${r.numPorcentaje}%`],
         true
       )}
       {textoInterfaz(objSecciones.asistentes && fnTabla(
@@ -231,6 +235,10 @@ function VistaPreviaPdf({ objExamen, strDocente, objResumen, listFilas, objSecci
       {textoInterfaz(objSecciones.ausentes && fnTabla(
         "Ausentes", listAusentes, ["Nombre", "SIS", "C.I."], "grid-cols-[2.4fr_1.3fr_1.2fr]",
         (f) => [f.strNombre, f.strSis || "—", f.strCi || "—"]
+      ))}
+      {textoInterfaz(objSecciones.expulsados && fnTabla(
+        "Expulsados", listExpulsados, ["Nombre", "SIS", "C.I.", "Motivo"], "grid-cols-[2fr_1.2fr_1.1fr_1.6fr]",
+        (f) => [f.strNombre, f.strSis || "—", f.strCi || "—", f.strMotivo || "Sin motivo"]
       ))}
       {textoInterfaz(objSecciones.inhabilitados && fnTabla(
         "Inhabilitados", listInhabilitados, ["Nombre", "SIS", "C.I.", "Motivo"], "grid-cols-[2fr_1.2fr_1.1fr_1.6fr]",
@@ -245,18 +253,19 @@ function VistaPreviaExcel({ objResumen, objSecciones }) {
     objSecciones.resumen && "Resumen",
     objSecciones.asistentes && "Asistentes",
     objSecciones.ausentes && "Ausentes",
+    objSecciones.expulsados && "Expulsados",
     objSecciones.inhabilitados && "Inhabilitados",
   ].filter(Boolean);
   const listFilas = [
-    ["Aula", "Inscr.", "Asist.", "Aus.", "Inhab.", "% asist."],
-    ...filasResumen(objResumen).slice(-4).map((r) => [r.boolTotal ? "Total" : r.strAula.replace(/^aula\s*/i, ""), r.numInscritos, r.numAsistentes, r.numAusentes, r.numInhabilitados, `${r.numPorcentaje}%`]),
+    ["Aula", "Inscr.", "Asist.", "Aus.", "Exp.", "Inhab.", "% asist."],
+    ...filasResumen(objResumen).slice(-4).map((r) => [r.boolTotal ? "Total" : r.strAula.replace(/^aula\s*/i, ""), r.numInscritos, r.numAsistentes, r.numAusentes, r.numExpulsados, r.numInhabilitados, `${r.numPorcentaje}%`]),
   ];
-  const strGrid = "grid-cols-[22px_1.2fr_repeat(5,1fr)]";
+  const strGrid = "grid-cols-[22px_1.2fr_repeat(6,1fr)]";
 
   return (
     <div className="border border-[#CBD5E1] rounded-lg overflow-hidden shadow-[0_4px_14px_rgba(8,38,74,.08)] text-[9.5px] text-[#0F172A]">
       <div className={"grid bg-[#F1F5F9] text-[#64748B] font-bold text-center " + strGrid}>
-        {["", "A", "B", "C", "D", "E", "F"].map((c, i) => <span key={i} className="py-1 border-r border-[#E2E8F0] last:border-r-0">{c}</span>)}
+        {["", "A", "B", "C", "D", "E", "F", "G"].map((c, i) => <span key={i} className="py-1 border-r border-[#E2E8F0] last:border-r-0">{c}</span>)}
       </div>
       {listFilas.map((listCeldas, i) => (
         <div key={i} className={"grid border-t border-[#E2E8F0] " + strGrid + (i === 0 || listCeldas[0] === "Total" ? " font-bold" : "")}>
@@ -287,7 +296,7 @@ export default function SeccionReportesAsistencia({ strRol = "DOCENTE", boolMost
   const [idDocente, setIdDocente] = useState("");
   const [idAsignatura, setIdAsignatura] = useState("");
   const [idExamen, setIdExamen] = useState("");
-  const [objSecciones, setObjSecciones] = useState({ resumen: false, asistentes: false, ausentes: false, inhabilitados: false });
+  const [objSecciones, setObjSecciones] = useState({ resumen: false, asistentes: false, ausentes: false, expulsados: false, inhabilitados: false });
   const [strFormato, setStrFormato] = useState("pdf");
 
   const [listFilas, setListFilas] = useState([]);
@@ -560,6 +569,7 @@ export default function SeccionReportesAsistencia({ strRol = "DOCENTE", boolMost
                         <td className="px-4">{r.numInscritos}</td>
                         <td className="px-4">{r.numAsistentes}</td>
                         <td className="px-4">{r.numAusentes}</td>
+                        <td className="px-4">{r.numExpulsados}</td>
                         <td className="px-4">{r.numInhabilitados}</td>
                         <td className="px-4">{r.numPorcentaje}%</td>
                       </tr>
