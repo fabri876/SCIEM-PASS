@@ -1,4 +1,4 @@
-import { textoInterfaz } from '../../../utils/textoInterfaz.js';
+import { textoAsignatura, textoInterfaz } from '../../../utils/textoInterfaz.js';
 import React, { useEffect, useState } from "react";
 import {
     Users,
@@ -241,7 +241,7 @@ export default function AdminMetricsCards({ usuarios }) {
                     <div>
                         <span className="text-secondary font-bold text-primary-navy">{resumen.proximo?.enCurso ? "Examen en curso" : !resumen.proximo && resumen.ultimo ? "Último examen" : "Próximo Examen"}</span>
                         <div className="text-sub font-bold text-primary-navy mt-1">
-                            {boolCargando ? "Cargando…" : boolError ? "No disponible" : resumen.proximo ? resumen.proximo.asignatura : resumen.ultimo ? resumen.ultimo.asignatura : "Sin exámenes próximos"}
+                            {boolCargando ? "Cargando…" : boolError ? "No disponible" : textoAsignatura(resumen.proximo?.asignatura || resumen.ultimo?.asignatura || "Sin exámenes próximos")}
                         </div>
                     </div>
                     <div className="w-12 h-12 rounded-xl bg-primary-blue/10 text-primary-blue flex items-center justify-center">

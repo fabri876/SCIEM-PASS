@@ -1,3 +1,5 @@
+import { textoAsignatura, textoInterfaz } from "../../utils/textoInterfaz.js";
+
 /**
  * Utilidades compartidas por la sección y los modales de la HU06.
  * El backend manda fechas/horas en hora de Bolivia y sin zona
@@ -37,7 +39,7 @@ export function validarImagen(archivo) {
 /** Texto del selector: "Aula 601 · Cálculo I · 04/10/2026" */
 export function etiquetaAula(aula) {
   if (!aula) return "";
-  return `${aula.aula || "Aula"} · ${aula.asignatura || "Examen"} · ${formatearFecha(aula.fechaExamen)}`;
+  return `${textoInterfaz(aula.aula || "Aula")} · ${textoAsignatura(aula.asignatura || "Examen")} · ${formatearFecha(aula.fechaExamen)}`;
 }
 
 /** Texto del aforo: "56 / 60 · quedan 4" o "56 presentes (sin capacidad registrada)" */
