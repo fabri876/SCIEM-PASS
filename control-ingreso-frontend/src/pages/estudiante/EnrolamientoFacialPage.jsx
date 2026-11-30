@@ -227,29 +227,32 @@ export default function EnrolamientoFacialPage() {
   return (
     <main className="min-h-screen bg-[var(--color-bg-app)] font-sans p-4 flex items-center justify-center">
       <section className="w-full max-w-lg bg-[var(--color-bg-card)] border border-[var(--color-border)] rounded-3xl p-6 space-y-5 shadow-sm">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 font-nunito">
           <div className="w-10 h-10 rounded-xl bg-[var(--color-bg-app)] flex items-center justify-center text-[var(--color-primary-blue)]">
             <ShieldCheck size={24} />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-[var(--color-primary-navy)]">
+            <h1 className="text-card-title font-bold text-primary-navy">
               Enrolamiento facial obligatorio
             </h1>
-            <p className="text-xs text-[var(--color-text-body)]">
+            <p className="text-secondary font-semibold text-secondary-data">
               Tu foto y vector biométrico son exclusivos para validar tu ingreso a exámenes.
             </p>
           </div>
         </div>
 
         {!consentimiento ? (
-          <div className="space-y-4 pt-2">
-            <div className="p-4 rounded-2xl bg-[var(--color-bg-app)] border border-[var(--color-border)] text-sm text-[var(--color-secondary-data)] leading-relaxed">
-              <p className="font-bold text-[var(--color-primary-navy)] mb-1">Consentimiento informado:</p>
+          <div className="space-y-4 pt-2 font-nunito">
+            <div className="p-4 rounded-2xl bg-bg-app border border-border text-body font-normal text-secondary-data leading-relaxed">
+              <p className="font-bold text-primary-navy mb-1">Consentimiento informado:</p>
               Autorizo de forma expresa a la Universidad Mayor de San Simón a registrar una fotografía y extraer mi vector biométrico facial con la única finalidad de automatizar y proteger el control de acceso en exámenes presenciales.
             </div>
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 leading-relaxed">
-              <p className="font-bold mb-1">Antes de capturar tu rostro:</p>
-              <ul className="list-disc pl-5 space-y-0.5">
+            <div className="p-4 rounded-2xl bg-primary-blue/10 border border-primary-blue/30 border-l-4 border-l-primary-blue text-body font-normal text-secondary-data leading-relaxed">
+              <p className="mb-1 flex items-center gap-2 font-bold text-primary-navy">
+                <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-primary-blue" />
+                Antes de capturar tu rostro:
+              </p>
+              <ul className="list-disc pl-5 space-y-0.5 marker:text-primary-blue">
                 <li>Retira lentes, gorra, mascarilla y audífonos visibles.</li>
                 <li>Aparta el cabello que cubra tu rostro.</li>
                 <li>Busca luz de frente, sin ventana ni sol detrás de ti.</li>
@@ -267,20 +270,21 @@ export default function EnrolamientoFacialPage() {
                   setEstado(error.message || "No se pudo registrar tu consentimiento. Intenta nuevamente.");
                 }
               }}
-              className="w-full rounded-xl bg-[image:var(--gradient-button)] py-3 font-bold text-white shadow-sm hover:opacity-95 transition-opacity"
+              className="w-full rounded-xl bg-primary-navy py-3 text-body font-bold text-white shadow-sm hover:opacity-95 transition-opacity"
             >
               Acepto y continuar
             </button>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
-              Sin lentes, gorra ni objetos que cubran tu rostro · Luz de frente · Mira a la cámara
+            <div className="flex items-start gap-2 rounded-xl border border-primary-blue/30 border-l-4 border-l-primary-blue bg-primary-blue/10 px-3 py-2 font-nunito text-secondary font-bold text-primary-navy">
+              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary-blue" />
+              <p>Sin lentes, gorra ni objetos que cubran tu rostro · Luz de frente · Mira a la cámara</p>
             </div>
             <div
               id="cameraPreview"
               className={`relative aspect-[3/4] overflow-hidden rounded-3xl bg-slate-900 border-4 transition-colors duration-300 ${
-                valido ? "border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.3)]" : "border-[var(--color-accent-red)]"
+                valido ? "border-primary-blue shadow-sm shadow-primary-blue/20" : "border-primary-navy/35"
               }`}
             >
               <video
@@ -295,7 +299,7 @@ export default function EnrolamientoFacialPage() {
               {/* Guía de óvalo facial */}
               <div
                 className={`absolute inset-[12%] rounded-[50%] border-2 transition-colors duration-300 pointer-events-none ${
-                  valido ? "border-emerald-400 bg-emerald-500/10" : "border-white/80 border-dashed"
+                  valido ? "border-primary-blue bg-primary-blue/10" : "border-white/80 border-dashed"
                 }`}
               />
 
@@ -337,7 +341,7 @@ export default function EnrolamientoFacialPage() {
               <p
                 className={`text-xs font-bold ${
                   valido
-                    ? "text-emerald-700"
+                    ? "text-primary-navy"
                     : errorPermiso
                     ? "text-[var(--color-accent-red)]"
                     : "text-[var(--color-secondary-data)]"

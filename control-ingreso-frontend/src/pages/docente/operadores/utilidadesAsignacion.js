@@ -126,7 +126,7 @@ export function cortesEquitativos(bloque, k) {
     let previo = -1;
     for (let j = 1; j < k; j++) {
         const objetivo = Math.round((j * n) / k);
-        const maximo = letras.length - 1 - (k - 1 - j);
+        const maximo = letras.length - 1 - (k - j);
         let mejor = previo + 1;
         for (let i = previo + 1; i <= maximo; i++) {
             if (Math.abs(acumulado[i] - objetivo) < Math.abs(acumulado[mejor] - objetivo)) mejor = i;
@@ -140,4 +140,17 @@ export function cortesEquitativos(bloque, k) {
 export function etiquetaRango(desde, hasta) {
     if (!desde) return "—";
     return desde === hasta ? desde : `${desde} – ${hasta}`;
+}
+
+export function recuperarResponsables(filas, bloque, docente, soloLectura) {
+    const activos = soloLectura ? filas : filas.filter((fila) => !fila.inactivo);
+    if (activos.length === 0) return [{ ...docente, hasta: null }];
+
+    const cambioResponsables = activos.length !== filas.length;
+    const faltanCortes = activos.slice(0, -1).some((fila) => !fila.hasta);
+    if (!cambioResponsables && !faltanCortes) return activos;
+
+    const cortes = cortesEquitativos(bloque, activos.length);
+    if (cortes === null) return cambioResponsables ? [{ ...docente, hasta: null }] : activos;
+    return activos.map((fila, i) => ({ ...fila, hasta: cortes[i] ?? null }));
 }

@@ -18,6 +18,7 @@ import {
     partirPorLetras,
     cortesEquitativos,
     inicialApellido,
+    recuperarResponsables,
 } from "./utilidadesAsignacion";
 
 const PASOS = ["Aulas", "Ayudantes", "Resumen"];
@@ -207,10 +208,7 @@ export default function AsignarOperadoresDocente({
                                 hasta: i < arr.length - 1 ? r.apellidoHasta : null,
                             }));
                         // Asignaciones antiguas guardadas como "lista completa" no traen cortes: se reparten en partes iguales
-                        const faltanCortes = lista.length > 1 && lista.slice(0, -1).some((r) => !r.hasta);
-                        const cortes = faltanCortes ? cortesEquitativos(bloquesCarga[idxAula] || [], lista.length) : null;
-                        const listaFinal = cortes ? lista.map((r, i) => ({ ...r, hasta: i < lista.length - 1 ? cortes[i] : null })) : lista;
-                        porAula[a.idAmbiente] = listaFinal.length ? listaFinal : [{ ...docente, hasta: null }];
+                        porAula[a.idAmbiente] = recuperarResponsables(lista, bloquesCarga[idxAula] || [], docente, soloLectura);
                     });
                     setResponsables(porAula);
                     setBase(JSON.stringify(cants));

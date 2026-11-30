@@ -195,14 +195,14 @@ export default function UserTableCard({ usuarios, boolCargando, strError, onCrea
                       <td className="py-3 px-4 font-semibold text-text-body">{user.ci}</td>
                       <td className="py-3 px-4 text-text-body/80">{user.correo}</td>
                       <td className="py-3 px-4">
-                        <span className="bg-bg-app border border-border text-primary-navy font-semibold px-3 py-1.5 rounded-xl text-secondary">
+                        <span className="bg-white border border-slate-300 text-secondary-data font-semibold px-3 py-1.5 rounded-xl text-secondary">
                           {textoInterfaz(({ ESTUDIANTE: "Estudiante", DOCENTE: "Docente", OPERADOR: "Ayudante", ADMINISTRADOR: "Administrador" })[user.rol] || user.rol || "PENDIENTE")}
                         </span>
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`px-3 py-1 rounded-full text-secondary font-semibold ${user.estado
-                          ? "bg-emerald-100/70 text-emerald-600"
-                          : "bg-red-100/70 text-accent-red"
+                        <span className={`px-3 py-1 rounded-full border text-secondary font-semibold ${user.estado
+                          ? "bg-primary-blue/10 text-[#1860A3] border-primary-blue/35"
+                          : "bg-accent-red/10 text-[#B91C1C] border-accent-red/30"
                           }`}>
                           {textoInterfaz(user.estado ? "Activo" : "Inactivo")}
                         </span>
@@ -212,7 +212,7 @@ export default function UserTableCard({ usuarios, boolCargando, strError, onCrea
                           <button
                             onClick={() => setModalUsuario({ modo: "editar", usuario: user })}
                             title="Editar"
-                            className="p-1 text-primary-blue hover:bg-blue-50 rounded-md transition-colors"
+                            className="p-1 text-primary-blue hover:bg-primary-blue/10 rounded-md transition-colors"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -221,7 +221,7 @@ export default function UserTableCard({ usuarios, boolCargando, strError, onCrea
                               type="button"
                               onClick={() => { setErrorAccion(""); setUsuarioParaCambiarEstado(user); }}
                               title={user.estado ? "Desactivar" : "Activar"}
-                              className={user.estado ? "p-1 text-accent-red hover:bg-red-50 rounded-md transition-colors" : "p-1 text-emerald-600 hover:bg-emerald-50 rounded-md transition-colors"}
+                              className={`p-1 rounded-md transition-colors ${user.estado ? "text-[#B91C1C] hover:bg-accent-red/10" : "text-[#1860A3] hover:bg-primary-blue/10"}`}
                             >
                               {user.estado ? <Ban className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
                             </button>
