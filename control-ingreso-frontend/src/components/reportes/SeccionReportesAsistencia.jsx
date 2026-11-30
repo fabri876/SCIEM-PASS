@@ -619,7 +619,7 @@ export default function SeccionReportesAsistencia({ strRol = "DOCENTE", boolMost
           {objAviso && (
             <div
               role={objAviso.strTipo === "error" ? "alert" : "status"}
-              className={"mt-3 px-3.5 py-2.5 rounded-lg text-[13px] font-semibold " + (objAviso.strTipo === "error" ? "bg-[#FEF2F2] text-[#B91C1C]" : "bg-[#F0FDF4] text-[#166534]")}
+              className={"mt-3 px-3.5 py-2.5 rounded-lg text-[13px] font-semibold border " + (objAviso.strTipo === "error" ? "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]" : "bg-[#F0F7FF] text-[#124B83] border-[#B8D4F0]")}
             >
               {textoInterfaz(objAviso.strTexto)}
             </div>

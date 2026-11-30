@@ -68,7 +68,7 @@ export default function ModalIngresoExcepcional({
   onAbrirIncidenciaConEstudiante,
 }) {
   const usuarioSesion = obtenerUsuarioActual();
-  const strNombreAutoriza = `${usuarioSesion?.nombre || ""} ${usuarioSesion?.apellido || ""}`.trim();
+  const strNombreAutoriza = textoNombre(`${usuarioSesion?.nombre || ""} ${usuarioSesion?.apellido || ""}`);
   const inputBusquedaRef = useRef(null);
 
   // El operador autoriza únicamente desde el flujo facial: no debe poder
