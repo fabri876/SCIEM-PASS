@@ -2,7 +2,9 @@ package bo.edu.umss.windsoft.control_ingreso_backend.backup;
 
 import bo.edu.umss.windsoft.control_ingreso_backend.aplicacion.ContextoUsuarioService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -60,6 +62,19 @@ public class BackupController {
             Map<String, Object> body = new HashMap<>();
             body.put("url", backupService.urlDescarga(nombre, adminId()));
             return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            return error(e);
+        }
+    }
+
+    @GetMapping("/{nombre}/archivo")
+    public ResponseEntity<?> descargarArchivo(@PathVariable String nombre) {
+        try {
+            byte[] contenido = backupService.leerArchivoLocal(nombre);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nombre + "\"")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(contenido);
         } catch (Exception e) {
             return error(e);
         }

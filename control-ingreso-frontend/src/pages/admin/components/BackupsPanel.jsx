@@ -6,6 +6,7 @@ import {
     listarBackups,
     generarBackup,
     obtenerUrlDescarga,
+    descargarArchivoBackup,
     restaurarBackup,
     listarBitacoraBackups,
 } from "../../../services/backupService";
@@ -67,7 +68,7 @@ export default function BackupsPanel({ onRestaurado }) {
         setObjMensaje(null);
         try {
             const { url } = await obtenerUrlDescarga(strNombre);
-            window.location.href = url;
+            await descargarArchivoBackup(url, strNombre);
         } catch (error) {
             setObjMensaje({ tipo: "error", texto: error.message });
         } finally {
