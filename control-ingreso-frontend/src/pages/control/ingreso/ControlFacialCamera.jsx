@@ -1,5 +1,5 @@
 import { textoInterfaz } from '../../../utils/textoInterfaz.js';
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Camera, ScanFace, SwitchCamera, AlertCircle, CheckCircle2, ArrowLeft } from "lucide-react";
 import useHumanFace from "../../../hooks/useHumanFace";
 import { obtenerUsuarioActual } from "../../../services/authService";
@@ -68,6 +68,7 @@ export default function ControlFacialCamera({
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const refFallback = useRef("");
+  const intentoActivo = useRef(null);
   const { listo, detectarRostro, compararSimilitud } = useHumanFace();
 
   const [paquete, setPaquete] = useState([]);
@@ -81,6 +82,10 @@ export default function ControlFacialCamera({
   const usuario = obtenerUsuarioActual();
   const idOperador = usuario?.idUsuario ?? usuario?.idusuario;
   const idExamenNum = useMemo(() => normalizarIdExamen(idExamen), [idExamen]);
+  useLayoutEffect(() => {
+    setProcesando(false);
+    return () => { intentoActivo.current = null; };
+  }, [idExamenNum, estudianteIdentificado]);
   const claveIntentos = useMemo(() => {
     const estudianteId = estudianteIdentificado?.idUsuarioEstudiante ?? estudianteIdentificado?.idusuario ?? estudianteIdentificado?.codsisEstudiante ?? estudianteIdentificado?.sis;
     return idExamenNum && estudianteId ? `sciem-face-intentos-${idExamenNum}-${estudianteId}` : null;
@@ -294,6 +299,7 @@ export default function ControlFacialCamera({
   }, []);
 
   const verificar = async () => {
+    if (intentoActivo.current) return;
     if (!estudiante) {
       setEstado("No se pudo reconocer al estudiante en el paquete facial.");
       return;
@@ -312,24 +318,32 @@ export default function ControlFacialCamera({
       return;
     }
 
-    if (!camaraActiva || !videoRef.current) {
-      const ok = await iniciarCamara();
-      if (!ok) {
-        fnNotificarFalloCamara();
-        return;
-      }
-    }
-    if (!(await esperarVideoListo())) {
-      setEstado("La cámara aún no está lista. Intenta de nuevo en un momento.");
-      return;
-    }
-
+    const intentoActual = {};
+    intentoActivo.current = intentoActual;
+    const sigueVigente = () => intentoActivo.current === intentoActual;
     setProcesando(true);
     try {
+      if (!camaraActiva || !videoRef.current) {
+        const ok = await iniciarCamara();
+        if (!sigueVigente()) return;
+        if (!ok) {
+          fnNotificarFalloCamara();
+          return;
+        }
+      }
+      const videoListo = await esperarVideoListo();
+      if (!sigueVigente()) return;
+      if (!videoListo) {
+        setEstado("La cámara aún no está lista. Intenta de nuevo en un momento.");
+        return;
+      }
+
       let mejor = null;
       for (let intento = 1; intento <= INTENTOS_FRAME; intento += 1) {
+        if (!sigueVigente()) return;
         setEstado(`Analizando rostro... (${intento}/${INTENTOS_FRAME})`);
         const lectura = await detectarRostro(videoRef.current);
+        if (!sigueVigente()) return;
         const similitud = lectura.embedding ? compararSimilitud(lectura.embedding, referencia) : 0;
         const liveness = Number(lectura.liveness || 0);
         const aprobado = Boolean(
@@ -355,6 +369,7 @@ export default function ControlFacialCamera({
       const { lectura, similitud, aprobado } = mejor;
       const liveness = Number(mejor.liveness || 0);
       const deviceId = await obtenerDeviceId();
+      if (!sigueVigente()) return;
 
       // La cola facial guarda solo el intento (para auditoría). El ingreso
       // final va por el camino normal: POST /control/ingresos o batch-sync.
@@ -372,10 +387,11 @@ export default function ControlFacialCamera({
         modelVersion: MODELO_FACIAL,
         capturadoEn: aHoraLocalIso()
       });
+      if (!sigueVigente()) return;
 
       if (aprobado) {
         setEstado(`AUTORIZADO: rostro verificado (similitud ${(similitud * 100).toFixed(0)}%). Registrando ingreso...`);
-        onVerificado?.({
+        await onVerificado?.({
           scoreFacial: similitud,
           livenessScore: liveness,
           modelVersion: MODELO_FACIAL,
@@ -396,11 +412,15 @@ export default function ControlFacialCamera({
         }
       }
     } catch (error) {
+      if (!sigueVigente()) return;
       console.error("[ControlFacialCamera] Error en verificación:", error);
       setEstado(error.message || "No se pudo procesar la verificación facial.");
       fnNotificarFalloCamara();
     } finally {
-      setProcesando(false);
+      if (sigueVigente()) {
+        intentoActivo.current = null;
+        setProcesando(false);
+      }
     }
   };
 
@@ -430,7 +450,8 @@ export default function ControlFacialCamera({
             <button
               type="button"
               onClick={onCancelar}
-              className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-[#1860A3] hover:underline cursor-pointer"
+              disabled={procesando}
+              className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-[#1860A3] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Cambiar
             </button>

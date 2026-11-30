@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,6 +25,7 @@ class AsignacionAyudanteInactivoTest {
     @Mock AyudanteExamenRepository asignaciones;
     @Mock AyudanteRepository ayudantes;
     @Mock UsuarioRepository usuarios;
+    @Mock ResponsableExamenRepository responsables;
     @InjectMocks AsignacionIngresoService servicio;
 
     private final AyudanteExamenId idPrevio = new AyudanteExamenId(1, 3, 4, 5);
@@ -34,41 +36,52 @@ class AsignacionAyudanteInactivoTest {
     void preparar() {
         Examen examen = new Examen();
         examen.setIdAsignatura(3);
-        Ambiente ambiente = mock(Ambiente.class);
-        when(ambiente.getIdAmbiente()).thenReturn(5);
+        Ambiente primera = mock(Ambiente.class);
+        Ambiente segunda = mock(Ambiente.class);
+        when(primera.getIdAmbiente()).thenReturn(5);
+        when(segunda.getIdAmbiente()).thenReturn(6);
         when(examenes.findById(4)).thenReturn(Optional.of(examen));
-        when(ambientes.findByIdExamen(4)).thenReturn(List.of(ambiente));
-        for (int id = 1; id <= 2; id++) {
-            Usuario cuenta = new Usuario();
-            cuenta.setEstadousuario(id == 2);
-            when(usuarios.bloquearPorId(id)).thenReturn(Optional.of(cuenta));
-            when(ayudantes.existsByIdusuario(id)).thenReturn(true);
-        }
+        when(ambientes.findByIdExamen(4)).thenReturn(List.of(primera, segunda));
+        prepararCuenta(1, false);
+        prepararCuenta(2, true);
     }
 
     @Test
     void altaInactivaRechazaTodoAntesDeEscribir() {
-        assertThrows(ResponseStatusException.class, () -> servicio.guardarAsignacion(4, solicitud(2, 1), admin));
-        verify(asignaciones, never()).save(any());
+        verificarConflicto(solicitud("N", "Z"));
     }
 
     @Test
-    void guardadoMixtoMantieneIntactaLaFilaInactivaExistente() {
+    void rangoAnteriorExactoRechazaTodoAntesDeEscribir() {
         AyudanteExamen anterior = new AyudanteExamen(idPrevio, "ACTIVO");
         anterior.setApellidoDesde("A");
         anterior.setApellidoHasta("M");
-        when(asignaciones.findById(idPrevio)).thenReturn(Optional.of(anterior));
-        when(asignaciones.findByIdIdasignaturaAndIdIdexamenAndIdIdambienteAndEstadoAsignacion(3, 4, 5, "ACTIVO"))
+        lenient().when(asignaciones.findById(idPrevio)).thenReturn(Optional.of(anterior));
+        lenient().when(asignaciones.findByIdIdasignaturaAndIdIdexamenAndIdIdambienteAndEstadoAsignacion(3, 4, 5, "ACTIVO"))
                 .thenReturn(List.of(anterior));
-        servicio.guardarAsignacion(4, solicitud(1, 2), admin);
+        verificarConflicto(solicitud("A", "M"));
         assertEquals("ACTIVO", anterior.getEstadoAsignacion());
-        verify(asignaciones, never()).save(same(anterior));
-        verify(asignaciones).save(argThat(fila -> fila.getId().getIdayudante() == 2));
     }
 
-    private AsignacionIngresoRequestDTO solicitud(int primero, int segundo) {
+    private void prepararCuenta(int id, boolean activa) {
+        Usuario cuenta = new Usuario();
+        cuenta.setEstadousuario(activa);
+        when(usuarios.bloquearPorId(id)).thenReturn(Optional.of(cuenta));
+        when(ayudantes.existsByIdusuario(id)).thenReturn(true);
+    }
+
+    private void verificarConflicto(AsignacionIngresoRequestDTO solicitud) {
+        var error = assertThrows(ResponseStatusException.class,
+                () -> servicio.guardarAsignacion(4, solicitud, admin));
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertTrue(error.getReason().contains("Recarga"));
+        verifyNoInteractions(asignaciones, responsables);
+    }
+
+    private AsignacionIngresoRequestDTO solicitud(String desde, String hasta) {
         return new AsignacionIngresoRequestDTO(3, List.of(
-                new AsignacionIngresoRequestDTO.ItemAsignacion(5, primero, "A", "M", "OPERADOR"),
-                new AsignacionIngresoRequestDTO.ItemAsignacion(5, segundo, "A", "M", "OPERADOR")), "SUBDIVISION");
+                new AsignacionIngresoRequestDTO.ItemAsignacion(6, 2, "A", "Z", "OPERADOR"),
+                new AsignacionIngresoRequestDTO.ItemAsignacion(6, 9, "A", "M", "DOCENTE"),
+                new AsignacionIngresoRequestDTO.ItemAsignacion(5, 1, desde, hasta, "OPERADOR")), "SUBDIVISION");
     }
 }

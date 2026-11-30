@@ -1100,18 +1100,19 @@ export default function useControlIngreso(
   );
 
   const fnRegistrarConFacial = useCallback(
-    async (scores) => {
-      const ident = refIdentificacion.current;
-      if (!ident || !scores || scores.scoreFacial == null) return null;
+    async (scores, ident) => {
+      const id = refIdExamen.current;
+      if (!ident || ident !== refIdentificacion.current ||
+        ident.examenId !== Number(id) || scores?.scoreFacial == null) return null;
       setBoolValidando(true);
       setStrError("");
       try {
         if (ident.offline) {
           return await fnRegistrarEnMotor(ident, scores);
         }
-        const ex = examenPorId(refIdExamen.current);
+        const ex = examenPorId(id);
         const r = await validarIngreso(
-          refIdExamen.current,
+          id,
           ident.valor,
           ident.metodoOriginal,
           ex,
@@ -1246,7 +1247,6 @@ export default function useControlIngreso(
 
   const fnLimpiarIdentificacion = useCallback(() => {
     setObjIdentificacion(null);
-    setObjModoRapido(null);
     // "Cambiar" cancela la fase 2: la tarjeta de identificación es temporal y
     // debe desaparecer. Los resultados reales (duplicado, no pertenece a la
     // nómina, inhabilitado, etc.) se conservan hasta una nueva identificación.
