@@ -1,11 +1,10 @@
 import { textoAsignatura } from '../../utils/textoInterfaz.js';
-import { nombreReporte } from '../../utils/exportarCsv.js';
 import { TablaConReporte } from '../../components/common/ReporteLista.jsx';
 import { textoInterfaz } from '../../utils/textoInterfaz.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, X } from "lucide-react";
-import { obtenerHabilitaciones, actualizarHabilitacion, exportarListaOficial, eliminarAsociacionExamen } from "../../services/habilitacionService";
+import { obtenerHabilitaciones, actualizarHabilitacion, eliminarAsociacionExamen } from "../../services/habilitacionService";
 import { obtenerExamenPorId } from "../../services/examenService";
 import { obtenerExamenPorAsignatura } from "../../services/asignaturaService";
 import Toast from "./components/Toast";
@@ -393,25 +392,7 @@ export default function GestionHabilitaciones({ examenId: propExamenId }) {
                         <ArrowLeft className="w-4 h-4" /> Volver a Mis exámenes
                     </button>
 
-                    <CabeceraModulo
-                        onExportar={async () => {
-                            try {
-                                mostrarToast('info', 'Generando lista oficial...');
-                                const blob = await exportarListaOficial(infoExamen.idAsignatura || examenIdActivo);
-                                const url = window.URL.createObjectURL(blob);
-                                const a = document.createElement('a');
-                                a.href = url;
-                                a.download = nombreReporte(`Lista-oficial-habilitados-${infoExamen.nombreExamen || 'Examen'}`, [], 'xlsx');
-                                document.body.appendChild(a);
-                                a.click();
-                                a.remove();
-                                window.URL.revokeObjectURL(url);
-                                mostrarToast('success', 'Lista oficial descargada exitosamente.');
-                            } catch (e) {
-                                mostrarToast('error', e.message || 'Error al exportar la lista oficial.');
-                            }
-                        }}
-                    />
+                    <CabeceraModulo />
 
                     {/* Los separadores van con border-l explicito en "lg" y no con
                         divide-x: las clases divide-* de Tailwind v4 no pintaban

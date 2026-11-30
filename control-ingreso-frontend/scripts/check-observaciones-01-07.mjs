@@ -37,6 +37,7 @@ const server = await createServer({ root: fileURLToPath(new URL('../', import.me
   plugins: [{ name: 'qa-pwa', resolveId(id) { if (id === 'virtual:pwa-register') return '\0qa-pwa'; }, load(id) { if (id === '\0qa-pwa') return 'export const registerSW = () => async () => {};'; } }], server: { middlewareMode: true, watch: null }, appType: 'custom' });
 let root;
 const temporizadorReal = globalThis.setTimeout;
+const fetchReal = globalThis.fetch;
 try {
   const { reporteExamenes, reporteEstudiantes } = await server.ssrLoadModule('/src/utils/reportesListas.js');
   const { obtenerFilasReporte } = await server.ssrLoadModule('/src/utils/filasReporte.js');
@@ -83,6 +84,7 @@ try {
   const crear = document.createElement.bind(document);
   document.createElement = nombre => {
     const el = crear(nombre);
+    if (nombre === 'select' && !el.options) Object.defineProperty(el, 'options', { get: () => el.querySelectorAll('option') });
     if (nombre === 'a') el.click = () => descargas.push({ nombre: el.download, blob: blobActual });
     return el;
   };
@@ -107,6 +109,7 @@ try {
   await exportar();
   await act(async () => { await new Promise(resolve => temporizadorReal(resolve, 30)); });
   assert.ok(!host.querySelector('[role="status"]'), 'El aviso desaparece automáticamente');
+  globalThis.setTimeout = temporizadorReal;
   await mostrar(() => ({ cabeceras: ['Estudiante'], filas: [] }));
   await exportar();
   assert.equal(descargas.length, 2, 'La lista vacía no descarga archivo');
@@ -114,10 +117,39 @@ try {
   await mostrar(() => { throw new Error('Exportación fallida'); });
   await exportar();
   assert.ok(host.textContent.includes('No se pudo generar el reporte.'));
+  const asignatura = 'CIENCIA DE DATOS Y MACHINE LEARNING';
+  const titulo = 'Ciencia de datos y machine learning';
+  const examen = { idExamen: 84, enCurso: true, asignatura, fechaExamen: '2026-11-28', horaInicio: '13:15' };
+  globalThis.fetch = async (url) => {
+    const ruta = String(url);
+    if (ruta.endsWith('/api/monitoreo/examenes')) return Response.json([examen]);
+    if (ruta.endsWith('/api/monitoreo/examenes/84/tablero')) {
+      return Response.json({ aulas: [{ aula: 'Aula 693B' }] });
+    }
+    return Response.json({}, { status: 404 });
+  };
+  const { default: AdminMetricsCards } = await server.ssrLoadModule('/src/pages/admin/components/AdminMetricsCards.jsx');
+  await act(async () => root.render(React.createElement(AdminMetricsCards, { usuarios: [] })));
+  assert.ok(host.textContent.includes('Examen en curso'));
+  assert.ok(host.textContent.includes(titulo));
+  assert.ok(!host.textContent.includes(asignatura));
+
+  const { default: ModalIncidencia } = await server.ssrLoadModule('/src/components/incidencias/ModalIncidencia.jsx');
+  const aula = { ...examen, idAmbiente: 1, aula: 'Aula 693B' };
+  for (const boolAulaFija of [true, false]) {
+    await act(async () => root.render(React.createElement(ModalIncidencia, {
+      key: String(boolAulaFija), boolAbierto: true, boolAulaFija,
+      aulaPreseleccionada: aula, aulasDisponibles: [aula],
+    })));
+    assert.ok(host.textContent.includes('Aula 693B · ' + titulo + ' · 28/11/2026'));
+    assert.ok(!host.textContent.includes(asignatura));
+  }
+
   console.log('OK: observaciones 01 y 07; nombres, materias, romanos, columnas, todas las filas, avatar, CSV, filtros, fechas y avisos.');
 } finally {
   if (root) await act(async () => root.unmount());
   globalThis.setTimeout = temporizadorReal;
+  globalThis.fetch = fetchReal;
   await server.close();
 }
 

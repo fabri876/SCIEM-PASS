@@ -6,6 +6,7 @@ import bo.edu.umss.windsoft.control_ingreso_backend.dominio.Ingreso;
 import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.AmbienteRepository;
 import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.ExamenRepository;
 import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.IngresoRepository;
+import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.ExpulsionRepository;
 import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.AsignaturaRepository;
 import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.TipoExamenRepository;
 import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.UsuarioRepository;
@@ -42,6 +43,7 @@ public class ReporteAsistenciaService {
     private final ExamenRepository examenRepository;
     private final AmbienteRepository ambienteRepository;
     private final IngresoRepository ingresoRepository;
+    private final ExpulsionRepository expulsionRepository;
     private final AsignacionIngresoService asignacionIngresoService;
     private final AsignaturaRepository asignaturaRepository;
     private final TipoExamenRepository tipoExamenRepository;
@@ -49,12 +51,13 @@ public class ReporteAsistenciaService {
     private final GrupoRepository grupoRepository;
 
     public ReporteAsistenciaService(ExamenRepository examenRepository, AmbienteRepository ambienteRepository,
-                                    IngresoRepository ingresoRepository, AsignacionIngresoService asignacionIngresoService,
+                                    IngresoRepository ingresoRepository, ExpulsionRepository expulsionRepository, AsignacionIngresoService asignacionIngresoService,
                                     AsignaturaRepository asignaturaRepository, TipoExamenRepository tipoExamenRepository,
                                     UsuarioRepository usuarioRepository, GrupoRepository grupoRepository) {
         this.examenRepository = examenRepository;
         this.ambienteRepository = ambienteRepository;
         this.ingresoRepository = ingresoRepository;
+        this.expulsionRepository = expulsionRepository;
         this.asignacionIngresoService = asignacionIngresoService;
         this.asignaturaRepository = asignaturaRepository;
         this.tipoExamenRepository = tipoExamenRepository;
@@ -76,6 +79,19 @@ public class ReporteAsistenciaService {
         if (cache != null && System.currentTimeMillis() - cache.creado < CACHE_REPORTE_MS) return cache.contenido;
         List<EstudianteListaOficialDTO> filas = asignacionIngresoService.obtenerListaOficial(idExamen, null);
         List<Ingreso> ingresos = ingresoRepository.findByIdAsignaturaAndIdExamen(examen.getIdAsignatura(), idExamen);
+        Map<Integer, String> motivosExpulsion = expulsionRepository.findByIdExamen(idExamen).stream()
+                .collect(Collectors.toMap(e -> e.getIdIngreso(), e -> {
+                    String motivo = e.getMotivoExpulsion();
+                    if (motivo == null || motivo.isBlank()) return "Sin motivo";
+                    // Compatibilidad con registros antiguos que guardaron
+                    // "Tipo: descripción" en el campo del motivo.
+                    String tipo = motivo.split(":", 2)[0].trim();
+                    return tipo.isBlank() ? "Sin motivo" : tipo;
+                }, (a, b) -> a));
+        filas.forEach(f -> ingresos.stream()
+                .filter(i -> Objects.equals(i.getCodsisEstudiante(), f.getCodigoSis()) && i.getIdExpulsion() != null)
+                .findFirst()
+                .ifPresent(i -> f.setObservacion(motivosExpulsion.getOrDefault(i.getIdIngreso(), "Sin motivo"))));
         Map<Integer, Ingreso> porSis = new HashMap<>();
         ingresos.stream().filter(i -> i.getIdExpulsion() == null).forEach(i -> porSis.put(i.getCodsisEstudiante(), i));
         String grupo = examen.getIdGrupo() == null ? "" : grupoRepository.findById(examen.getIdGrupo()).map(g -> g.getNombreGrupo()).orElse("");
@@ -136,34 +152,36 @@ public class ReporteAsistenciaService {
                 Row titulo = sheet.createRow(1); titulo.createCell(0).setCellValue("Reporte de asistencia"); titulo.getCell(0).setCellStyle(estiloTitulo);
                 String[] datos = {"Materia: " + materia, "Examen: " + tipo + (grupo.isBlank() ? "" : " · " + grupo), "Fecha: " + examen.getFechaExamen(), "Aulas: " + filas.stream().map(EstudianteListaOficialDTO::getAulaAsignada).filter(Objects::nonNull).distinct().collect(Collectors.joining(", ")), "Docente: " + docente, "Generado por: " + generador};
                 for (int i = 0; i < datos.length; i++) sheet.createRow(i + 2).createCell(0).setCellValue(datos[i]);
-                Row h = sheet.createRow(8); String[] cab = {"Aula", "Inscritos", "Asistieron", "Ausentes", "Inhabilitados", "% asistencia"};
+                Row h = sheet.createRow(8); String[] cab = {"Aula", "Inscritos", "Asistieron", "Ausentes", "Expulsados", "Inhabilitados", "% asistencia"};
                 for (int i=0;i<cab.length;i++) { h.createCell(i).setCellValue(cab[i]); h.getCell(i).setCellStyle(estiloCabecera); }
                 Map<String, List<EstudianteListaOficialDTO>> porAula = filas.stream().collect(Collectors.groupingBy(f -> Objects.toString(f.getAulaAsignada(), "Sin aula asignada"), LinkedHashMap::new, Collectors.toList()));
                 int filaResumen = 9;
                 for (var entrada : porAula.entrySet()) {
                     long total = entrada.getValue().size();
                     long presentes = entrada.getValue().stream().filter(f -> ingresos.containsKey(f.getCodigoSis())).count();
+                    long expulsados = entrada.getValue().stream().filter(f -> "RETIRADO".equalsIgnoreCase(f.getEstado()) || "EXPULSADO".equalsIgnoreCase(f.getEstado())).count();
                     long inhabilitados = entrada.getValue().stream().filter(f -> "INHABILITADO".equalsIgnoreCase(f.getEstado())).count();
                     Row row = sheet.createRow(filaResumen++);
-                    String[] vals = {entrada.getKey(), String.valueOf(total), String.valueOf(presentes), String.valueOf(total - presentes - inhabilitados), String.valueOf(inhabilitados), total == 0 ? "0%" : String.format("%.0f%%", presentes * 100.0 / total)};
+                    String[] vals = {entrada.getKey(), String.valueOf(total), String.valueOf(presentes), String.valueOf(total - presentes - expulsados - inhabilitados), String.valueOf(expulsados), String.valueOf(inhabilitados), total == 0 ? "0%" : String.format("%.0f%%", presentes * 100.0 / total)};
                     for (int i=0;i<vals.length;i++) { row.createCell(i).setCellValue(vals[i]); row.getCell(i).setCellStyle(estiloCelda); }
                 }
-                Row totalRow = sheet.createRow(filaResumen); String[] totalVals = {"Total", String.valueOf(filas.size()), String.valueOf(asistieron), String.valueOf(filas.size()-asistieron-inh), String.valueOf(inh), filas.isEmpty()?"0%":String.format("%.0f%%", asistieron * 100.0 / filas.size())};
+                long expulsadosTotal = filas.stream().filter(f -> "RETIRADO".equalsIgnoreCase(f.getEstado()) || "EXPULSADO".equalsIgnoreCase(f.getEstado())).count();
+                Row totalRow = sheet.createRow(filaResumen); String[] totalVals = {"Total", String.valueOf(filas.size()), String.valueOf(asistieron), String.valueOf(filas.size()-asistieron-expulsadosTotal-inh), String.valueOf(expulsadosTotal), String.valueOf(inh), filas.isEmpty()?"0%":String.format("%.0f%%", asistieron * 100.0 / filas.size())};
                 for (int i=0;i<totalVals.length;i++) { totalRow.createCell(i).setCellValue(totalVals[i]); totalRow.getCell(i).setCellStyle(estiloCabecera); }
                 for (int i=0;i<cab.length;i++) sheet.autoSizeColumn(i);
-                int[] anchosResumen = {24, 14, 14, 14, 18, 16};
+                int[] anchosResumen = {24, 14, 14, 14, 16, 18, 16};
                 for (int i = 0; i < anchosResumen.length; i++) sheet.setColumnWidth(i, Math.max(sheet.getColumnWidth(i), anchosResumen[i] * 256));
             }
-            if (secciones.stream().anyMatch(s -> Set.of("asistentes", "ausentes", "inhabilitados").contains(s))) {
+            if (secciones.stream().anyMatch(s -> Set.of("asistentes", "ausentes", "expulsados", "inhabilitados").contains(s))) {
                 var sheet = wb.createSheet("Detalle"); int r = 0;
                 Row sistema = sheet.createRow(r++); sistema.createCell(0).setCellValue("SCIEM-PASS"); sistema.getCell(0).setCellStyle(estiloTitulo);
                 Row info = sheet.createRow(r++); info.createCell(0).setCellValue(materia + " · " + tipo + " · " + examen.getFechaExamen() + " · Docente: " + docente + " · Generado por: " + generador);
                 Row h = sheet.createRow(r++); String[] cab = {"Nombre", "Código SIS", "C.I.", "Aula", "Estado", "Hora ingreso", "Motivo"};
                 for (int i=0;i<cab.length;i++) { h.createCell(i).setCellValue(cab[i]); h.getCell(i).setCellStyle(estiloCabecera); }
                 for (EstudianteListaOficialDTO f : filas) {
-                    Ingreso ing = ingresos.get(f.getCodigoSis()); boolean inhFila = "INHABILITADO".equalsIgnoreCase(f.getEstado()); boolean aus = ing == null && !inhFila; boolean asi = ing != null;
-                    if (!(asi && secciones.contains("asistentes") || aus && secciones.contains("ausentes") || inhFila && secciones.contains("inhabilitados"))) continue;
-                    Row row = sheet.createRow(r++); String estado = asi ? "ASISTIÓ" : (inhFila ? "INHABILITADO" : "AUSENTE"); String hora = ing == null || ing.getHoraIngreso() == null ? "" : ing.getHoraIngreso().toLocalTime().toString();
+                    Ingreso ing = ingresos.get(f.getCodigoSis()); boolean expFila = "RETIRADO".equalsIgnoreCase(f.getEstado()) || "EXPULSADO".equalsIgnoreCase(f.getEstado()); boolean inhFila = "INHABILITADO".equalsIgnoreCase(f.getEstado()); boolean aus = ing == null && !inhFila && !expFila; boolean asi = ing != null && !expFila;
+                    if (!(asi && secciones.contains("asistentes") || aus && secciones.contains("ausentes") || expFila && secciones.contains("expulsados") || inhFila && secciones.contains("inhabilitados"))) continue;
+                    Row row = sheet.createRow(r++); String estado = expFila ? "EXPULSADO" : (asi ? "ASISTIÓ" : (inhFila ? "INHABILITADO" : "AUSENTE")); String hora = ing == null || ing.getHoraIngreso() == null ? "" : ing.getHoraIngreso().toLocalTime().toString();
                     String[] vals = {Objects.toString(f.getNombre(), f.getApellidos()), String.valueOf(f.getCodigoSis()), Objects.toString(f.getCi(),""), Objects.toString(f.getAulaAsignada(),""), estado, hora, Objects.toString(f.getObservacion(),"")};
                     for (int i=0;i<vals.length;i++) { row.createCell(i).setCellValue(vals[i]); row.getCell(i).setCellStyle(estiloCelda); }
                 }
@@ -194,44 +212,46 @@ public class ReporteAsistenciaService {
                 long inh = filas.stream().filter(f -> "INHABILITADO".equalsIgnoreCase(f.getEstado())).count();
                 if (secciones.contains("resumen")) {
                     cs.setFont(new PDType1Font(Standard14Fonts.FontName.TIMES_BOLD), 11); cs.beginText(); cs.newLineAtOffset(40, y); cs.showText("Resumen"); cs.endText(); y -= 16;
-                    float[] col = {40, 145, 205, 270, 330, 410};
-                    String[] cabResumen = {"Aula", "Inscr.", "Asist.", "Aus.", "Inhab.", "% asist."};
+                    float[] col = {40, 145, 205, 270, 330, 395, 455};
+                    String[] cabResumen = {"Aula", "Inscr.", "Asist.", "Aus.", "Exp.", "Inhab.", "% asist."};
                     cs.setFont(new PDType1Font(Standard14Fonts.FontName.TIMES_BOLD), 8);
                     for (int i = 0; i < cabResumen.length; i++) texto(cs, cabResumen[i], col[i], y);
                     cs.moveTo(40, y - 4); cs.lineTo(500, y - 4); cs.stroke(); y -= 15;
                     cs.setFont(new PDType1Font(Standard14Fonts.FontName.TIMES_ROMAN), 8);
                     Map<String, List<EstudianteListaOficialDTO>> porAula = filas.stream().collect(Collectors.groupingBy(f -> Objects.toString(f.getAulaAsignada(), "Sin aula asignada"), LinkedHashMap::new, Collectors.toList()));
                     for (var entrada : porAula.entrySet()) {
-                        long total = entrada.getValue().size(); long presentes = entrada.getValue().stream().filter(f -> ingresos.containsKey(f.getCodigoSis())).count(); long inhabilitados = entrada.getValue().stream().filter(f -> "INHABILITADO".equalsIgnoreCase(f.getEstado())).count();
-                        String[] valores = {entrada.getKey(), String.valueOf(total), String.valueOf(presentes), String.valueOf(total - presentes - inhabilitados), String.valueOf(inhabilitados), total == 0 ? "0%" : String.format("%.0f%%", presentes * 100.0 / total)};
+                        long total = entrada.getValue().size(); long presentes = entrada.getValue().stream().filter(f -> ingresos.containsKey(f.getCodigoSis())).count(); long expulsados = entrada.getValue().stream().filter(f -> "RETIRADO".equalsIgnoreCase(f.getEstado()) || "EXPULSADO".equalsIgnoreCase(f.getEstado())).count(); long inhabilitados = entrada.getValue().stream().filter(f -> "INHABILITADO".equalsIgnoreCase(f.getEstado())).count();
+                        String[] valores = {entrada.getKey(), String.valueOf(total), String.valueOf(presentes), String.valueOf(total - presentes - expulsados - inhabilitados), String.valueOf(expulsados), String.valueOf(inhabilitados), total == 0 ? "0%" : String.format("%.0f%%", presentes * 100.0 / total)};
                         for (int i = 0; i < valores.length; i++) texto(cs, valores[i], col[i], y);
                         y -= 14;
                     }
-                    String[] totales = {"Total", String.valueOf(filas.size()), String.valueOf(asistieron), String.valueOf(filas.size()-asistieron-inh), String.valueOf(inh), filas.isEmpty() ? "0%" : String.format("%.0f%%", asistieron * 100.0 / filas.size())};
+                    long expulsadosTotal = filas.stream().filter(f -> "RETIRADO".equalsIgnoreCase(f.getEstado()) || "EXPULSADO".equalsIgnoreCase(f.getEstado())).count();
+                    String[] totales = {"Total", String.valueOf(filas.size()), String.valueOf(asistieron), String.valueOf(filas.size()-asistieron-expulsadosTotal-inh), String.valueOf(expulsadosTotal), String.valueOf(inh), filas.isEmpty() ? "0%" : String.format("%.0f%%", asistieron * 100.0 / filas.size())};
                     cs.setFont(new PDType1Font(Standard14Fonts.FontName.TIMES_BOLD), 8);
                     for (int i = 0; i < totales.length; i++) texto(cs, totales[i], col[i], y);
                     y -= 18;
                 }
-                for (String seccion : List.of("asistentes", "ausentes", "inhabilitados")) {
+                for (String seccion : List.of("asistentes", "ausentes", "expulsados", "inhabilitados")) {
                     if (!secciones.contains(seccion)) continue;
                     boolean hayFilas = filas.stream().anyMatch(f -> {
                         Ingreso ing = ingresos.get(f.getCodigoSis());
+                        boolean expFila = "RETIRADO".equalsIgnoreCase(f.getEstado());
                         boolean inhFila = "INHABILITADO".equalsIgnoreCase(f.getEstado());
-                        return (seccion.equals("asistentes") && ing != null) || (seccion.equals("ausentes") && ing == null && !inhFila) || (seccion.equals("inhabilitados") && inhFila);
+                        return (seccion.equals("asistentes") && ing != null && !expFila) || (seccion.equals("ausentes") && ing == null && !inhFila && !expFila) || (seccion.equals("expulsados") && expFila) || (seccion.equals("inhabilitados") && inhFila);
                     });
                     if (!hayFilas) continue;
-                    String titulo = seccion.equals("asistentes") ? "Asistentes" : seccion.equals("ausentes") ? "Ausentes" : "Inhabilitados";
+                    String titulo = seccion.equals("asistentes") ? "Asistentes" : seccion.equals("ausentes") ? "Ausentes" : seccion.equals("expulsados") ? "Expulsados" : "Inhabilitados";
                     cs.setFont(new PDType1Font(Standard14Fonts.FontName.TIMES_BOLD), 11); cs.beginText(); cs.newLineAtOffset(40, y); cs.showText(titulo); cs.endText(); y -= 14;
                     cs.setFont(new PDType1Font(Standard14Fonts.FontName.TIMES_BOLD), 8);
                     texto(cs, "Nombre", 40, y); texto(cs, "SIS", 205, y); texto(cs, "C.I.", 285, y);
                     if (seccion.equals("asistentes")) { texto(cs, "Aula", 370, y); texto(cs, "Hora", 455, y); }
-                    else if (seccion.equals("inhabilitados")) texto(cs, "Motivo", 370, y);
+                    else if (seccion.equals("inhabilitados") || seccion.equals("expulsados")) texto(cs, "Motivo", 370, y);
                     cs.moveTo(40, y - 4); cs.lineTo(500, y - 4); cs.stroke();
                     y -= 13;
                     cs.setFont(new PDType1Font(Standard14Fonts.FontName.TIMES_ROMAN), 8);
                     for (EstudianteListaOficialDTO f : filas) {
-                        Ingreso ing=ingresos.get(f.getCodigoSis()); boolean inhFila="INHABILITADO".equalsIgnoreCase(f.getEstado()), aus=ing==null&&!inhFila, asi=ing!=null;
-                        if (!(asi&&seccion.equals("asistentes")||aus&&seccion.equals("ausentes")||inhFila&&seccion.equals("inhabilitados"))) continue;
+                        Ingreso ing=ingresos.get(f.getCodigoSis()); boolean expFila="RETIRADO".equalsIgnoreCase(f.getEstado()) || "EXPULSADO".equalsIgnoreCase(f.getEstado()), inhFila="INHABILITADO".equalsIgnoreCase(f.getEstado()), aus=ing==null&&!inhFila&&!expFila, asi=ing!=null&&!expFila;
+                        if (!(asi&&seccion.equals("asistentes")||aus&&seccion.equals("ausentes")||expFila&&seccion.equals("expulsados")||inhFila&&seccion.equals("inhabilitados"))) continue;
                         if (y < 45) {
                             cs.close();
                             page = new PDPage(PDRectangle.LETTER); doc.addPage(page);
@@ -241,7 +261,7 @@ public class ReporteAsistenciaService {
                             cs.beginText(); cs.newLineAtOffset(40, y); cs.showText("Reporte de asistencia (continuación)"); cs.endText();
                             y -= 24;
                         }
-                        String nombre=Objects.toString(f.getNombre(),f.getApellidos()); if(nombre.length()>27) nombre=nombre.substring(0,24)+"..."; String hora=ing==null||ing.getHoraIngreso()==null?"":ing.getHoraIngreso().toLocalTime().toString().substring(0,5); texto(cs,nombre,40,y); texto(cs,String.valueOf(f.getCodigoSis()),205,y); texto(cs,Objects.toString(f.getCi(),""),285,y); if(seccion.equals("asistentes")){ texto(cs,Objects.toString(f.getAulaAsignada(),""),370,y); texto(cs,hora,455,y); } else if(seccion.equals("inhabilitados")) texto(cs,Objects.toString(f.getObservacion(),"Sin motivo"),370,y); y-=12;
+                        String nombre=Objects.toString(f.getNombre(),f.getApellidos()); if(nombre.length()>27) nombre=nombre.substring(0,24)+"..."; String hora=ing==null||ing.getHoraIngreso()==null?"":ing.getHoraIngreso().toLocalTime().toString().substring(0,5); texto(cs,nombre,40,y); texto(cs,String.valueOf(f.getCodigoSis()),205,y); texto(cs,Objects.toString(f.getCi(),""),285,y); if(seccion.equals("asistentes")){ texto(cs,Objects.toString(f.getAulaAsignada(),""),370,y); texto(cs,hora,455,y); } else if(seccion.equals("inhabilitados") || seccion.equals("expulsados")) texto(cs,Objects.toString(f.getObservacion(),"Sin motivo"),370,y); y-=12;
                     }
                     y -= 10;
                 }
