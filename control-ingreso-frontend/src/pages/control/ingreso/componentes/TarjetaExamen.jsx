@@ -80,12 +80,6 @@ export default function TarjetaExamen({ examen, objContador, children, listAviso
             <span className="text-xs font-bold tracking-[.8px] text-white/75">
               Control de ingreso · {textoInterfaz(conTildes(examen.tipo))}{strGrupo ? ` · ${strGrupo}` : ""}
             </span>
-            {strEstadoVivo === "vivo" && (
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-bold text-white">
-                <i className="w-1.5 h-1.5 rounded-full bg-[#7DD3FC] shadow-[0_0_0_3px_rgba(125,211,252,.25)] animate-pulse" />
-                En vivo
-              </span>
-            )}
             {strEstadoVivo === "finalizado" && (
               <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-bold text-white/85">
                 Examen finalizado
