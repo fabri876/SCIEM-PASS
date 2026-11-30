@@ -7,6 +7,7 @@ import { textoInterfaz } from '../../../../utils/textoInterfaz.js';
 // boolSinRed: "Sin conexión" en vez de "En vivo" y los registros de este equipo (ayudante y docente).
 import { obtenerUsuarioActual } from "../../../../services/authService";
 import { textoNombre } from "../../../../components/common/textoNombre";
+import { useEffect, useState } from "react";
 
 // Columnas de la tabla con CSS propio (no dependen de clases de Tailwind):
 // escritorio 4 columnas (3 para el ayudante) · celular: hora + estudiante, y método/registró debajo
@@ -36,6 +37,15 @@ function textoRegistro(valor) {
 const nombreNormal = textoNombre;
 
 export default function TablaUltimosIngresos({ listUltimos = [], strUltimoRegistrado, strRol = "operador", boolMostrarRegistro, numRegistrados = null, boolSinRed = false }) {
+  const [boolNavegadorEnLinea, setBoolNavegadorEnLinea] = useState(() => typeof navigator === "undefined" || navigator.onLine !== false);
+  useEffect(() => {
+    const fnOnline = () => setBoolNavegadorEnLinea(true);
+    const fnOffline = () => setBoolNavegadorEnLinea(false);
+    window.addEventListener("online", fnOnline);
+    window.addEventListener("offline", fnOffline);
+    return () => { window.removeEventListener("online", fnOnline); window.removeEventListener("offline", fnOffline); };
+  }, []);
+  const boolMostrarSinRed = boolSinRed || !boolNavegadorEnLinea;
   const boolRegistro = boolMostrarRegistro ?? strRol !== "operador";
   const FILA = FILA_BASE + (boolRegistro ? "" : "ci-sin-registro ");
   const strTitulo = strRol === "operador" ? "Mis últimos registros" : "Últimos registros";
@@ -50,7 +60,7 @@ export default function TablaUltimosIngresos({ listUltimos = [], strUltimoRegist
           {textoInterfaz(strTitulo)}
           {boolMostrarTotal && <span className="ml-2 text-xs font-semibold text-white/80">· {numRegistrados} ingresos permitidos</span>}
         </h2>
-        {boolSinRed ? (
+        {boolMostrarSinRed ? (
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-extrabold">
             <i className="w-2 h-2 rounded-full bg-[#CBD5E1]" /> Sin conexión
           </span>

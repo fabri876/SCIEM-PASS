@@ -308,7 +308,6 @@ public class AsignacionIngresoService {
                 Set<Integer> ambientesDelExamen = ambienteRepository.findByIdExamen(idExamen).stream()
                                 .map(Ambiente::getIdAmbiente).collect(Collectors.toSet());
                 Set<Integer> operadoresEnSolicitud = new java.util.HashSet<>();
-                Set<AyudanteExamenId> conservar = new java.util.HashSet<>();
                 Map<Integer, Usuario> cuentas = new java.util.HashMap<>();
                 request.asignaciones().stream()
                                 .filter(item -> !"DOCENTE".equalsIgnoreCase(item.rol()))
@@ -336,15 +335,8 @@ public class AsignacionIngresoService {
                                                 "El usuario " + idOperador + " no es un operador registrado.");
                         }
                         if (!Boolean.TRUE.equals(cuentas.get(idOperador).getEstadousuario())) {
-                                var id = new AyudanteExamenId(idOperador, idAsignatura, idExamen, idAmbiente);
-                                var anterior = ayudanteExamenRepository.findById(id).orElse(null);
-                                if (anterior == null || !ESTADO_ACTIVO.equals(anterior.getEstadoAsignacion())
-                                                || !Objects.equals(anterior.getApellidoDesde(), normalizarLetra(item.apellidoDesde()))
-                                                || !Objects.equals(anterior.getApellidoHasta(), normalizarLetra(item.apellidoHasta()))) {
-                                        throw new ResponseStatusException(HttpStatus.CONFLICT,
-                                                        "No se puede asignar ni modificar un ayudante inactivo.");
-                                }
-                                conservar.add(id);
+                                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                                "Hay un ayudante inactivo. Recarga la pantalla de asignación antes de guardar.");
                         }
                 }
 
@@ -359,7 +351,6 @@ public class AsignacionIngresoService {
                                                 .findByIdIdasignaturaAndIdIdexamenAndIdIdambienteAndEstadoAsignacion(
                                                                 idAsignatura, idExamen, idAmbiente, ESTADO_ACTIVO);
                                 for (AyudanteExamen ae : existentes) {
-                                        if (conservar.contains(ae.getId())) continue;
                                         ae.setEstadoAsignacion(ESTADO_INACTIVO);
                                         ayudanteExamenRepository.save(ae);
                                 }
@@ -386,7 +377,6 @@ public class AsignacionIngresoService {
                         }
                         // Crear asignación nueva si no existe ya una activa para este operador-ambiente
                         AyudanteExamenId nuevoId = new AyudanteExamenId(idOperador, idAsignatura, idExamen, idAmbiente);
-                        if (conservar.contains(nuevoId)) continue;
                         boolean yaExisteActiva = ayudanteExamenRepository.findById(nuevoId)
                                         .map(ae -> ESTADO_ACTIVO.equals(ae.getEstadoAsignacion()))
                                         .orElse(false);

@@ -298,7 +298,7 @@ export default function EstacionVerificacion({
             idAmbiente={idAmbiente}
             estudianteIdentificado={objIdentificacion.estudiante}
             boolSinRed={boolSinRed}
-            onVerificado={onVerificado}
+            onVerificado={(scores) => onVerificado?.(scores, objIdentificacion)}
             onSinEnrolamiento={onSinEnrolamiento}
             onFalloFacial={onFalloFacial}
             onCancelar={onCancelarFacial}
