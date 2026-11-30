@@ -29,7 +29,7 @@ export default function HomePage() {
       <div className="max-w-[1536px] mx-auto relative w-full flex-1">
         <Header strRutaActiva="Inicio" />
 
-        <div className="px-[55px] pt-9 pb-[70px]">
+        <div className="px-4 pt-6 pb-[70px] sm:px-8 sm:pt-9 lg:px-[55px]">
           <WelcomeBanner />
           <InfoHighlights />
           <SystemsSection />
