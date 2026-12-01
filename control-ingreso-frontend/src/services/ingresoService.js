@@ -269,10 +269,14 @@ export async function validarIngreso(
   registrarActividad();
   const strIdentificador = String(strValor).trim();
   const strToken = obtenerToken();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
   let resp;
+  let objData;
   try {
     resp = await fetch(`${strApiBaseUrl}/api/v1/control/ingresos`, {
       method: "POST",
+      signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
         ...encabezadoVersionCliente(),
@@ -304,18 +308,23 @@ export async function validarIngreso(
           : {}),
       }),
     });
+    if (resp.status === 401) fnSesionVencida();
+    objData = await resp.json().catch((error) => {
+      if (controller.signal.aborted) throw error;
+      return null;
+    });
   } catch (causa) {
     const error = new Error(
-      "No se pudo conectar con el servidor para verificar el ingreso.",
+      controller.signal.aborted
+        ? "El servidor tardó demasiado en responder a la solicitud de ingreso."
+        : "No se pudo conectar con el servidor para verificar el ingreso.",
     );
     error.esErrorRed = true;
     error.cause = causa;
     throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  if (resp.status === 401) fnSesionVencida();
-
-  const objData = await resp.json().catch(() => null);
 
   // Un error del servidor (sin estado de validación) no es "estudiante no encontrado":
   // se muestra como error para que el operador lo sepa
