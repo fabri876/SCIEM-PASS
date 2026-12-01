@@ -18,6 +18,7 @@ import bo.edu.umss.windsoft.control_ingreso_backend.dominio.exception.ConflictoE
 import bo.edu.umss.windsoft.control_ingreso_backend.dominio.exception.RecursoNoEncontradoException;
 import bo.edu.umss.windsoft.control_ingreso_backend.dominio.exception.SolicitudInvalidaException;
 import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.IngresoRepository;
+import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.HabilitacionRepository;
 import bo.edu.umss.windsoft.control_ingreso_backend.persistencia.UsuarioRepository;
 import bo.edu.umss.windsoft.control_ingreso_backend.presentacion.dto.AforoDto;
 import bo.edu.umss.windsoft.control_ingreso_backend.presentacion.dto.ConsultaEstudianteDto;
@@ -57,6 +58,7 @@ public class IngresoExcepcionalService {
     private static final Duration VENTANA_REPETICION = Duration.ofMinutes(2);
 
     private final IngresoRepository ingresoRepository;
+    private final HabilitacionRepository habilitacionRepository;
     private final UsuarioRepository usuarioRepository;
     private final AmbienteExamenService ambienteExamenService;
     private final EstudianteExamenService estudianteExamenService;
@@ -65,13 +67,15 @@ public class IngresoExcepcionalService {
     private final AuditoriaService auditoriaService;
     private final AuditoriaFacialService auditoriaFacialService;
 
-    public IngresoExcepcionalService(IngresoRepository ingresoRepository, UsuarioRepository usuarioRepository,
+    public IngresoExcepcionalService(IngresoRepository ingresoRepository, HabilitacionRepository habilitacionRepository,
+                                     UsuarioRepository usuarioRepository,
                                      AmbienteExamenService ambienteExamenService,
                                      EstudianteExamenService estudianteExamenService,
                                      ContextoUsuarioService contextoUsuarioService,
                                      EvidenciaService evidenciaService, AuditoriaService auditoriaService,
                                      AuditoriaFacialService auditoriaFacialService) {
         this.ingresoRepository = ingresoRepository;
+        this.habilitacionRepository = habilitacionRepository;
         this.usuarioRepository = usuarioRepository;
         this.ambienteExamenService = ambienteExamenService;
         this.estudianteExamenService = estudianteExamenService;
@@ -354,9 +358,26 @@ public class IngresoExcepcionalService {
             throw e;
         }
 
+        // La autorización excepcional de un estudiante inhabilitado regulariza
+        // únicamente su habilitación para este examen. El ingreso conserva el
+        // tipo EXCEPCIONAL, motivo, observación y evidencia como respaldo de
+        // la decisión; no se modifican sus habilitaciones de otros exámenes.
+        boolean habilitadoPorExcepcion = habilitacionRepository
+                .findByIdAsignaturaAndIdExamenAndEstudianteCodsisestudiante(
+                        ambiente.getIdAsignatura(), ambiente.getIdExamen(), codSis)
+                .filter(h -> !Boolean.TRUE.equals(h.getEstadohabilitacion()))
+                .map(h -> {
+                    h.setEstadohabilitacion(true);
+                    h.setObservacionhabilitacion(null);
+                    habilitacionRepository.save(h);
+                    return true;
+                })
+                .orElse(false);
+
         try {
             auditoriaService.registrarEnTransaccion("INGRESO_EXCEPCIONAL", usuario.correo(), correoEstudiante,
                     contexto + " · ingreso #" + ingreso.getIdIngreso()
+                            + (habilitadoPorExcepcion ? " · habilitación regularizada para este examen" : "")
                             + (desdeSincronizacion ? " · registrado offline" : ""), ip);
         } catch (RuntimeException e) {
             evidenciaService.eliminarSinFallar(evidencia);
