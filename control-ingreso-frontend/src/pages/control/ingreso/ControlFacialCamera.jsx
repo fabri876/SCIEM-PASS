@@ -1,6 +1,6 @@
 import { textoInterfaz } from '../../../utils/textoInterfaz.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
-import { Camera, ScanFace, SwitchCamera, AlertCircle, CheckCircle2, ArrowLeft } from "lucide-react";
+import { Camera, ScanFace, SwitchCamera, AlertCircle, ArrowLeft } from "lucide-react";
 import useHumanFace from "../../../hooks/useHumanFace";
 import { obtenerUsuarioActual } from "../../../services/authService";
 import { generarUuid } from "../../../offline/uuid";
@@ -197,7 +197,9 @@ export default function ControlFacialCamera({
   useEffect(() => {
     if (!boolPaqueteCargado || refFallback.current) return;
     // No reemplazar el resultado de un intento por el mensaje de disponibilidad.
-    if (estado.startsWith("RECHAZADO") || estado.startsWith("AUTORIZADO")) return;
+    if (estado.startsWith("RECHAZADO") ||
+        estado.startsWith("Rostro verificado") ||
+        estado.startsWith("No se pudo confirmar el ingreso")) return;
 
     if (paquete.length === 0) {
       refFallback.current = "paquete";
@@ -373,7 +375,7 @@ export default function ControlFacialCamera({
 
       // La cola facial guarda solo el intento (para auditoría). El ingreso
       // final va por el camino normal: POST /control/ingresos o batch-sync.
-      await encolarIntentoFacial({
+      void encolarIntentoFacial({
         clientUuid: generarUuid(),
         idUsuarioEstudiante: estudiante.idUsuarioEstudiante,
         idUsuarioOperador: idOperador,
@@ -386,17 +388,24 @@ export default function ControlFacialCamera({
         deviceId,
         modelVersion: MODELO_FACIAL,
         capturadoEn: aHoraLocalIso()
+      }).catch((error) => {
+        console.error("[ControlFacialCamera] Error al guardar la auditoría facial:", error);
       });
-      if (!sigueVigente()) return;
 
       if (aprobado) {
-        setEstado(`AUTORIZADO: rostro verificado (similitud ${(similitud * 100).toFixed(0)}%). Registrando ingreso...`);
-        await onVerificado?.({
+        setEstado(`Rostro verificado (similitud ${(similitud * 100).toFixed(0)}%). Registrando ingreso...`);
+        const resultado = await Promise.resolve(onVerificado?.({
           scoreFacial: similitud,
           livenessScore: liveness,
           modelVersion: MODELO_FACIAL,
           deviceId
+        })).catch((error) => {
+          console.error("[ControlFacialCamera] Error al registrar el ingreso:", error);
+          return null;
         });
+        if (sigueVigente() && !resultado) {
+          setEstado("No se pudo confirmar el ingreso. Verifica el resultado antes de reintentar.");
+        }
       } else {
         const siguiente = intentos + 1;
         setIntentos(siguiente);
@@ -504,18 +513,12 @@ export default function ControlFacialCamera({
         {/* Estado del proceso */}
         <div
           className={`p-3 rounded-xl text-xs font-bold flex items-start gap-2 ${
-            estado.startsWith("AUTORIZADO")
-              ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-              : estado.startsWith("RECHAZADO")
+            estado.startsWith("RECHAZADO") || estado.startsWith("No se pudo confirmar el ingreso")
               ? "bg-rose-50 text-[#B91C1C] border border-rose-200"
               : "bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]"
           }`}
         >
-          {estado.startsWith("AUTORIZADO") ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-[#003770] shrink-0 mt-0.5" />
-          )}
+          <AlertCircle className="w-4 h-4 text-[#003770] shrink-0 mt-0.5" />
           <span>{textoInterfaz(estado)}</span>
         </div>
 

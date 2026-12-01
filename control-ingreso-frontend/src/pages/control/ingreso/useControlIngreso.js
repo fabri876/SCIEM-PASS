@@ -556,7 +556,11 @@ export default function useControlIngreso(
         mapeado?.resultado === "REGISTRADO_OFFLINE";
       if (!esRegistro) return;
 
-      const exId = Number(refIdExamen.current);
+      const exId = Number(
+        identificacion?.examenId ??
+          examenPorId(refIdExamen.current).idexamen ??
+          refIdExamen.current,
+      );
       if (!Number.isInteger(exId) || exId <= 0) return;
 
       const sis = String(
@@ -883,6 +887,7 @@ export default function useControlIngreso(
           metodoOriginal: strMetodo === "QR" ? "QR" : "MANUAL",
           metodoMotor: rVal.metodo || (strMetodo === "QR" ? "QR" : undefined),
           offline: true,
+          claveExamen: id,
           examenId: exId,
           asignaturaId,
           ambienteId,
@@ -1005,6 +1010,7 @@ export default function useControlIngreso(
             metodo: r.metodo,
             metodoOriginal: strMetodo === "QR" ? "QR" : "MANUAL",
             offline: false,
+            claveExamen: id,
             // Conservar el contexto completo es indispensable si la conexión
             // cae después de identificar y el registro debe continuar offline.
             examenId: Number(ex?.idexamen ?? id),
@@ -1093,6 +1099,12 @@ export default function useControlIngreso(
         registradoPor:
           mapeado.registradoPor || identificacion.registradoPor || null,
       };
+      if (enriquecido.resultado !== "REGISTRADO_OFFLINE" &&
+          enriquecido.resultado !== "PERMITIDO") {
+        setObjResultado({ ...enriquecido, clave: Date.now() });
+        setObjIdentificacion(null);
+        return enriquecido;
+      }
       await fnAplicarRegistro(enriquecido, identificacion);
       return enriquecido;
     },
@@ -1103,7 +1115,7 @@ export default function useControlIngreso(
     async (scores, ident) => {
       const id = refIdExamen.current;
       if (!ident || ident !== refIdentificacion.current ||
-        ident.examenId !== Number(id) || scores?.scoreFacial == null) return null;
+        ident.claveExamen !== id || scores?.scoreFacial == null) return null;
       setBoolValidando(true);
       setStrError("");
       try {
