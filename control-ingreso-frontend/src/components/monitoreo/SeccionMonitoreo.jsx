@@ -199,10 +199,10 @@ export default function SeccionMonitoreo({ rol = "DOCENTE" }) {
   return (
     <div className="space-y-5 animate-in fade-in duration-200">
       {/* Barra superior: examen, estado de la actualización */}
-      <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-3xl border border-[#E2E8F0] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-base font-black text-[#003770]">Monitoreo de asistencia</h3>
-          <p className="text-xs text-slate-500 font-semibold">
+          <p className="text-xs text-[#64748B] font-semibold">
             {textoInterfaz(rol === "DOCENTE" ? "Tus exámenes asignados" : "Todos los exámenes")} · se actualiza solo cada 15 segundos
           </p>
         </div>
@@ -210,10 +210,10 @@ export default function SeccionMonitoreo({ rol = "DOCENTE" }) {
           {tablero && (
             <span
               role="status"
-              className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3 py-1.5 rounded-full border ${boolSinConexion ? "bg-rose-50 border-rose-200 text-rose-700" : "bg-emerald-50 border-emerald-200 text-emerald-700"
+              className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3 py-1.5 rounded-full border ${boolSinConexion ? "bg-[#FEF2F2] border-[#FECACA] text-[#D93856]" : "bg-[#E8F1FB] border-[#B6D3EE] text-[#124B83]"
                 }`}
             >
-              {boolSinConexion ? <WifiOff className="w-3.5 h-3.5" /> : <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />}
+              {boolSinConexion ? <WifiOff className="w-3.5 h-3.5" /> : <span className="w-2 h-2 rounded-full bg-[#2563EB] animate-pulse" />}
               {boolSinConexion ? `Sin conexión, mostrando datos de las ${strHoraDatos}` : `Actualizado hace ${intSegundos} s`}
             </span>
           )}
@@ -222,7 +222,7 @@ export default function SeccionMonitoreo({ rol = "DOCENTE" }) {
             onChange={(e) => setIdExamen(Number(e.target.value))}
             disabled={examenes.length === 0}
             aria-label="Examen a monitorear"
-            className="bg-white border border-slate-200 rounded-xl pl-3 pr-8 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#2563EB] cursor-pointer max-w-full disabled:opacity-60"
+            className="bg-white border border-[#CBD5E1] rounded-xl pl-3 pr-8 py-2 text-xs font-bold text-[#08264A] focus:outline-none focus:border-[#2563EB] cursor-pointer max-w-full disabled:opacity-60"
           >
             {examenes.length === 0 && <option value="">{boolCargandoExamenes ? "Cargando..." : "Sin exámenes"}</option>}
             {examenes.map((ex) => (
@@ -237,7 +237,7 @@ export default function SeccionMonitoreo({ rol = "DOCENTE" }) {
             type="button"
             onClick={fnActualizar}
             disabled={!idExamen || boolActualizando}
-            className="bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 p-2 rounded-xl transition cursor-pointer disabled:opacity-45"
+            className="bg-white hover:bg-[#F0F6FC] text-[#124B83] border border-[#CBD5E1] p-2 rounded-xl transition cursor-pointer disabled:opacity-45"
             title="Actualizar ahora"
             aria-label="Actualizar ahora"
           >
@@ -295,13 +295,13 @@ export default function SeccionMonitoreo({ rol = "DOCENTE" }) {
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-            <section className="xl:col-span-7 bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 space-y-3 min-w-0" aria-label="Ocupación por aula">
+            <section className="xl:col-span-7 bg-white border border-[#D7E4F0] rounded-3xl p-4 sm:p-5 space-y-3 min-w-0" aria-label="Ocupación por aula">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h4 className="text-sm font-black text-[#003770]">Aulas del examen</h4>
-                <div className="flex gap-3 text-[10px] font-bold text-slate-500 flex-wrap">
-                  <span className="flex items-center gap-1"><i className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />&lt; 70 %</span>
-                  <span className="flex items-center gap-1"><i className="w-2 h-2 rounded-full bg-amber-500 inline-block" />70–89 %</span>
-                  <span className="flex items-center gap-1"><i className="w-2 h-2 rounded-full bg-rose-500 inline-block" />≥ 90 %</span>
+                <div className="flex gap-3 text-[10px] font-bold text-[#64748B] flex-wrap">
+                  <span className="flex items-center gap-1"><i className="w-2 h-2 rounded-full bg-[#2563EB] inline-block" />&lt; 70 %</span>
+                  <span className="flex items-center gap-1"><i className="w-2 h-2 rounded-full bg-[#4A97D3] inline-block" />70–89 %</span>
+                  <span className="flex items-center gap-1"><i className="w-2 h-2 rounded-full bg-[#D93856] inline-block" />≥ 90 %</span>
                 </div>
               </div>
               {tablero.aulas.length === 0 ? (

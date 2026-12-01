@@ -42,27 +42,30 @@ export default function ActividadReciente({ incidencias, alertas }) {
         return lista.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || ""))).slice(0, MAX_ITEMS);
     }, [incidencias, alertas]);
 
-    const clases = { rojo: "bg-rose-100 text-rose-700", ambar: "bg-amber-100 text-amber-800" };
+    const clases = {
+        rojo: "bg-[#FDECEF] text-[#B4233C]",
+        ambar: "bg-[#E8F1FB] text-[#124B83]",
+    };
 
     return (
-        <section className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 space-y-3 min-w-0" aria-label="Actividad reciente">
+        <section className="bg-white border border-[#D7E4F0] rounded-3xl p-4 sm:p-5 space-y-3 min-w-0" aria-label="Actividad reciente">
             <h4 className="text-sm font-black text-[#003770]">Actividad reciente</h4>
             {eventos.length === 0 ? (
-                <p className="text-xs text-slate-400 font-semibold py-6 text-center">Sin incidencias ni alertas por ahora.</p>
+                <p className="text-xs text-[#64748B] font-semibold py-6 text-center">Sin incidencias ni alertas por ahora.</p>
             ) : (
                 <ul className="space-y-2.5 max-h-80 overflow-y-auto pr-3 [scrollbar-gutter:stable]">
                     <ReporteLista datos={() => reporteColumnas(eventos, [["Fecha y hora", e => e.fecha], ["Evento", e => textoInterfaz(e.etiqueta)], ["Descripción", e => [e.titulo, e.detalle].filter(Boolean).join(" · ")]])} titulo="Actividad reciente"  as="li" />
 {eventos.map((e) => (
                         <li key={e.clave} className="flex items-start gap-2.5 text-xs">
-                            <span className="w-10 shrink-0 font-black text-slate-500 tabular-nums pt-0.5">{formatearHora(e.fecha)}</span>
+                            <span className="w-10 shrink-0 font-black text-[#64748B] tabular-nums pt-0.5">{formatearHora(e.fecha)}</span>
                             <div className="min-w-0 flex-1">
-                                <p className="font-bold text-slate-800 break-words">
+                                <p className="font-bold text-[#1A365D] break-words">
                                     <span className={`inline-flex items-center gap-1 text-[9.5px] font-black px-1.5 py-0.5 rounded-full mr-1.5 align-middle ${clases[e.tono]}`}>
                                         <e.Icono className="w-3 h-3" />{textoInterfaz(e.etiqueta)}
                                     </span>
                                     {textoInterfaz(e.titulo)}
                                 </p>
-                                <p className="text-[11px] font-semibold text-slate-500 break-words">{e.detalle}</p>
+                                <p className="text-[11px] font-semibold text-[#64748B] break-words">{e.detalle}</p>
                             </div>
                         </li>
                     ))}

@@ -27,15 +27,15 @@ export function nombreAula(strAula) {
 }
 
 /**
- * Nivel de ocupación (CA-06): verde < 70 %, ámbar 70–89 %, rojo ≥ 90 %.
+ * Nivel de ocupación (CA-06): azul < 70 %, azul medio 70–89 %, rojo ≥ 90 %.
  * "Fuera de límite" lo marca el backend (aula pasada de su capacidad).
  */
 export const ESTILOS_OCUPACION = {
-    sinCapacidad: { clave: "SIN_CAPACIDAD", etiqueta: "Sin capacidad registrada", pill: "bg-slate-100 text-slate-600", barra: "bg-slate-400", borde: "border-slate-200" },
-    fuera: { clave: "FUERA_DE_LIMITE", etiqueta: "Aula Fuera de Límite", pill: "bg-rose-600 text-white", barra: "bg-rose-500", borde: "border-rose-300 ring-2 ring-rose-100" },
-    casiLlena: { clave: "CASI_LLENA", etiqueta: "Casi llena", pill: "bg-rose-100 text-rose-700", barra: "bg-rose-500", borde: "border-rose-300 ring-2 ring-rose-100" },
-    alta: { clave: "ALTA", etiqueta: "Ocupación alta", pill: "bg-amber-100 text-amber-800", barra: "bg-amber-500", borde: "border-slate-200" },
-    disponible: { clave: "DISPONIBLE", etiqueta: "Con cupos", pill: "bg-emerald-100 text-emerald-800", barra: "bg-emerald-500", borde: "border-slate-200" },
+    sinCapacidad: { clave: "SIN_CAPACIDAD", etiqueta: "Sin capacidad registrada", pill: "bg-[#E8F1FB] text-[#124B83]", barra: "bg-[#94BFE5]", borde: "border-[#D7E4F0]" },
+    fuera: { clave: "FUERA_DE_LIMITE", etiqueta: "Aula fuera de límite", pill: "bg-[#D93856] text-white", barra: "bg-[#D93856]", borde: "border-[#E9A6B3] ring-2 ring-[#FDECEF]" },
+    casiLlena: { clave: "CASI_LLENA", etiqueta: "Casi llena", pill: "bg-[#FDECEF] text-[#B4233C]", barra: "bg-[#D93856]", borde: "border-[#E9A6B3] ring-2 ring-[#FDECEF]" },
+    alta: { clave: "ALTA", etiqueta: "Ocupación alta", pill: "bg-[#E8F1FB] text-[#124B83]", barra: "bg-[#4A97D3]", borde: "border-[#D7E4F0]" },
+    disponible: { clave: "DISPONIBLE", etiqueta: "Con cupos", pill: "bg-[#E8F1FB] text-[#124B83]", barra: "bg-[#2563EB]", borde: "border-[#D7E4F0]" },
 };
 
 export function estiloOcupacion(aula) {
