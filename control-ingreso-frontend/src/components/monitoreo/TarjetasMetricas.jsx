@@ -5,19 +5,18 @@ import { Users, UserCheck, Clock, Ban, MapPinOff, AlertOctagon, UserPlus, AlertT
 function Kpi({ Icono, titulo, valor, detalle, tono = "navy", children }) {
     const colores = {
         navy: "text-[#003770]",
-        verde: "text-emerald-700",
-        ambar: "text-amber-700",
-        rojo: "text-rose-700",
+        azul: "text-[#2563EB]",
+        rojo: "text-[#D93856]",
     };
     return (
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col gap-1.5 min-w-0">
-            <div className="flex items-center gap-2 text-[11px] font-extrabold text-slate-500 tracking-wide">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-col gap-1.5 min-w-0">
+            <div className="flex items-center gap-2 text-[11px] font-extrabold text-[#64748B] tracking-wide">
                 <Icono className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{titulo}</span>
             </div>
             <span className={`text-2xl sm:text-3xl font-black tabular-nums leading-none ${colores[tono]}`}>{textoInterfaz(valor)}</span>
             {children}
-            {detalle && <span className="text-[11px] font-semibold text-slate-500">{detalle}</span>}
+            {detalle && <span className="text-[11px] font-semibold text-[#64748B]">{detalle}</span>}
         </div>
     );
 }
@@ -33,16 +32,16 @@ export default function TarjetasMetricas({ metricas, intAulas, intAlertasAulaCru
                 Icono={UserCheck}
                 titulo="Ingresados"
                 valor={m.ingresados}
-                tono="verde"
+                tono="azul"
                 detalle={`Avance del examen: ${intAvance} %`}
             >
-                <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden" role="progressbar" aria-valuenow={intAvance} aria-valuemin={0} aria-valuemax={100} aria-label="Avance de ingreso">
-                    <div className="h-full bg-emerald-500 rounded-full transition-all duration-500" style={{ width: `${intAvance}%` }} />
+                <div className="w-full bg-[#E8F1FB] h-1.5 rounded-full overflow-hidden" role="progressbar" aria-valuenow={intAvance} aria-valuemin={0} aria-valuemax={100} aria-label="Avance de ingreso">
+                    <div className="h-full bg-[#2563EB] rounded-full transition-all duration-500" style={{ width: `${intAvance}%` }} />
                 </div>
             </Kpi>
-            <Kpi Icono={UserPlus} titulo="Excepcionales" valor={m.excepcionales} tono={m.excepcionales > 0 ? "ambar" : "navy"} detalle="Incluidos en ingresados" />
-            <Kpi Icono={UserPlus} titulo="Modo rápido" valor={m.modoRapido ?? 0} tono={(m.modoRapido ?? 0) > 0 ? "ambar" : "navy"} detalle="Sin validación facial" />
-            <Kpi Icono={Clock} titulo="Pendientes" valor={m.pendientes} tono="ambar" detalle="Habilitados que aún no ingresan" />
+            <Kpi Icono={UserPlus} titulo="Excepcionales" valor={m.excepcionales} tono={m.excepcionales > 0 ? "azul" : "navy"} detalle="Incluidos en ingresados" />
+            <Kpi Icono={UserPlus} titulo="Modo rápido" valor={m.modoRapido ?? 0} tono={(m.modoRapido ?? 0) > 0 ? "azul" : "navy"} detalle="Sin validación facial" />
+            <Kpi Icono={Clock} titulo="Pendientes" valor={m.pendientes} tono="azul" detalle="Habilitados que aún no ingresan" />
             <Kpi
                 Icono={Ban}
                 titulo="Duplicados Bloqueados"
@@ -61,7 +60,7 @@ export default function TarjetasMetricas({ metricas, intAulas, intAlertasAulaCru
                 Icono={AlertTriangle}
                 titulo="Incidencias abiertas"
                 valor={incidencias ? incidencias.abiertas : "—"}
-                tono={incidencias?.altas > 0 ? "rojo" : incidencias?.abiertas > 0 ? "ambar" : "navy"}
+                tono={incidencias?.abiertas > 0 ? "rojo" : "navy"}
                 detalle={!incidencias ? "Cargando..." : incidencias.altas > 0 ? `${incidencias.altas} de severidad alta` : "Ninguna de severidad alta"}
             />
             <Kpi

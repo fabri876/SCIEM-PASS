@@ -43,11 +43,11 @@ export default function CurvaLlegada({ estado, datos, strHoraInicio, boolEnCurso
     const intTotal = datos.reduce((s, d) => s + d.cantidad, 0);
 
     return (
-        <section className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 space-y-3 min-w-0" aria-label="Curva de llegada">
+        <section className="bg-white border border-[#D7E4F0] rounded-3xl p-4 sm:p-5 space-y-3 min-w-0" aria-label="Curva de llegada">
             <div className="flex items-start justify-between gap-2 flex-wrap">
                 <div>
                     <h4 className="text-sm font-black text-[#003770]">Curva de llegada</h4>
-                    <p className="text-[11px] font-semibold text-slate-500">Ingresos cada 5 minutos{textoInterfaz(estado === "ok" && datos.length > 0 ? ` · ${intTotal} en total` : "")}</p>
+                    <p className="text-[11px] font-semibold text-[#64748B]">Ingresos cada 5 minutos{textoInterfaz(estado === "ok" && datos.length > 0 ? ` · ${intTotal} en total` : "")}</p>
                 </div>
                 {estado === "ok" && datos.length > 0 && (
                     <button type="button" onClick={() => setBoolTabla((v) => !v)} className="text-[11px] font-bold text-[#2563EB] hover:underline cursor-pointer">
@@ -56,14 +56,14 @@ export default function CurvaLlegada({ estado, datos, strHoraInicio, boolEnCurso
                 )}
             </div>
 
-            {estado === "cargando" && <p className="text-xs text-slate-400 font-semibold py-10 text-center animate-pulse">Cargando la curva de llegada...</p>}
+            {estado === "cargando" && <p className="text-xs text-[#64748B] font-semibold py-10 text-center animate-pulse">Cargando la curva de llegada...</p>}
             {estado === "noDisponible" && (
-                <p className="text-xs text-slate-500 font-semibold py-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 px-4">
+                <p className="text-xs text-[#64748B] font-semibold py-8 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#D7E4F0] px-4">
                     La curva de llegada se activará cuando el backend publique el endpoint de llegadas.
                 </p>
             )}
             {estado === "error" && <p className="text-xs text-rose-700 font-bold py-8 text-center">✕ No se pudo cargar la curva de llegada. Se reintenta sola.</p>}
-            {estado === "ok" && datos.length === 0 && <p className="text-xs text-slate-400 font-semibold py-8 text-center">Todavía no hay ingresos registrados.</p>}
+            {estado === "ok" && datos.length === 0 && <p className="text-xs text-[#64748B] font-semibold py-8 text-center">Todavía no hay ingresos registrados.</p>}
 
             {estado === "ok" && datos.length > 0 && boolTabla && (
                 <div className="max-h-56 overflow-y-auto pr-4 [scrollbar-gutter:stable]">
