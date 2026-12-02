@@ -49,35 +49,14 @@ const MATERIAS_INICIALES = [
         inhabilitados: 1,
     }
 ];
-// Paleta de temas visuales basados estrictamente en la paleta institucional (Azul Marino, Azul Primario, Celeste, Índigo)
+// Todas las tarjetas usan la misma paleta institucional para evitar colores ajenos a SCIEM-PASS.
 const TEMAS_PALETA = [
     {
-        bg: "bg-gradient-to-br from-blue-50/80 via-white to-blue-50/30",
-        border: "border-blue-200/90",
-        accentIconBg: "bg-[#2563EB]",
+        bg: "bg-gradient-to-br from-[#F0F6FC] via-white to-[#F8FAFC]",
+        border: "border-[#CBD5E1]",
+        accentIconBg: "bg-[#003770]",
         accentIconText: "text-white",
-        btnBg: "bg-[#2563EB] hover:bg-blue-700 text-white",
-    },
-    {
-        bg: "bg-gradient-to-br from-slate-50 via-white to-blue-50/20",
-        border: "border-slate-200",
-        accentIconBg: "bg-[#1A365D]",
-        accentIconText: "text-white",
-        btnBg: "bg-[#1A365D] hover:bg-slate-900 text-white",
-    },
-    {
-        bg: "bg-gradient-to-br from-sky-50/80 via-white to-sky-50/30",
-        border: "border-sky-200/90",
-        accentIconBg: "bg-sky-600",
-        accentIconText: "text-white",
-        btnBg: "bg-sky-600 hover:bg-sky-700 text-white",
-    },
-    {
-        bg: "bg-gradient-to-br from-indigo-50/80 via-white to-indigo-50/30",
-        border: "border-indigo-200/90",
-        accentIconBg: "bg-indigo-600",
-        accentIconText: "text-white",
-        btnBg: "bg-indigo-600 hover:bg-indigo-700 text-white",
+        btnBg: "bg-[#003770] hover:bg-[#08264A] text-white",
     }
 ];
 
@@ -139,19 +118,19 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
                 <div>
                     <div className="flex items-center gap-2 mb-1">
                         <span className="text-primary-blue text-sm">🎓</span>
-                        <span className="text-[11px] font-black tracking-wider text-primary-blue ">
+                        <span className="text-badge font-black tracking-wider text-primary-blue ">
                             Gestión académica oficial
                         </span>
                     </div>
-                    <h1 className="text-2xl md:text-3xl font-black text-[#1A365D] tracking-tight">
+                    <h1 className="text-h2 font-black text-[#1A365D] tracking-tight">
                         Habilitación de Estudiantes
                     </h1>
-                    <p className="text-xs text-slate-500 font-medium mt-1">
+                    <p className="text-secondary text-slate-500 font-medium mt-1">
                         Seleccione una asignatura para gestionar la habilitación de estudiantes a exámenes oficiales.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2 bg-blue-50/70 border border-blue-100 px-4 py-2.5 rounded-2xl text-primary-blue font-bold text-xs self-start md:self-center">
+                <div className="flex items-center gap-2 bg-blue-50/70 border border-blue-100 px-4 py-2.5 rounded-2xl text-primary-blue font-bold text-secondary self-start md:self-center">
                     <svg className="w-4 h-4 text-primary-blue" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                     </svg>
@@ -172,11 +151,11 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
                         value={busqueda}
                         onChange={(e) => setBusqueda(e.target.value)}
                         placeholder="Buscar por materia o docente..."
-                        className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-medium text-[#1A365D] placeholder-slate-400 focus:outline-none focus:border-primary-blue shadow-xs"
+                        className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-secondary font-medium text-[#1A365D] placeholder-slate-400 focus:outline-none focus:border-primary-blue shadow-xs"
                     />
                 </div>
 
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-500 self-end sm:self-center">
+                <div className="flex items-center gap-2 text-secondary font-bold text-slate-500 self-end sm:self-center">
                     <span>Vista:</span>
                     <div className="flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-xs">
                         <button
@@ -230,7 +209,7 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
                     ))}
                 </div>
             ) : materiasFiltradas.length === 0 ? (
-                <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center text-xs font-bold text-slate-500 shadow-xs">
+                <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center text-secondary font-bold text-slate-500 shadow-xs">
                     No se encontraron asignaturas que coincidan con la búsqueda.
                 </div>
             ) : modoVista === 'grid' ? (
@@ -246,30 +225,30 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
                                 key={mat.id}
                                 onClick={() => setMateriaDestacada(mat.id)}
                                 className={`${tema.bg} ${tema.border} rounded-3xl p-5 shadow-xs transition duration-200 flex flex-col justify-between border cursor-pointer min-h-[220px] ${esDestacada
-                                    ? 'ring-2 ring-blue-500/30 shadow-md scale-[1.01]'
+                                    ? 'ring-2 ring-[#4A97D3]/50 shadow-md scale-[1.01]'
                                     : 'hover:shadow-md hover:scale-[1.005]'
                                     }`}
                             >
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
-                                        <span className={`px-3 py-1 rounded-xl ${tema.accentIconBg} ${tema.accentIconText} text-xs font-black tracking-wider shadow-xs`}>
+                                        <span className={`px-3 py-1 rounded-xl ${tema.accentIconBg} ${tema.accentIconText} text-badge font-black tracking-wider shadow-xs`}>
                                             {mat.codigo}
                                         </span>
-                                        <span className="bg-emerald-50 text-emerald-600 font-bold px-3 py-0.5 rounded-full text-[11px] border border-emerald-200/60">
+                                        <span className="bg-[#E8F1FB] text-[#124B83] font-bold px-3 py-0.5 rounded-full text-badge border border-[#B6D3EE]">
                                             {textoInterfaz(mat.estado)}
                                         </span>
                                     </div>
 
                                     <div>
-                                        <h3 className="font-extrabold text-sm text-[#1A365D] leading-snug line-clamp-2">
+                                        <h3 className="font-extrabold text-card-title text-[#1A365D] leading-snug line-clamp-2">
                                             {textoAsignatura(mat.nombre)}
                                         </h3>
-                                        <p className="text-xs text-slate-500 font-medium mt-1 truncate">
+                                        <p className="text-secondary text-slate-500 font-medium mt-1 truncate">
                                             Docente: <span className="font-semibold text-slate-700">{textoNombre(mat.docente)}</span>
                                         </p>
                                     </div>
 
-                                    <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 pt-1">
+                                    <div className="text-secondary text-slate-500 font-medium flex items-center gap-1.5 pt-1">
                                         <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                                         </svg>
@@ -277,12 +256,12 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
                                     </div>
 
                                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                                        <span className="bg-emerald-50 text-emerald-700 text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 border border-emerald-100">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                                        <span className="bg-[#E8F1FB] text-[#124B83] text-badge font-bold px-2.5 py-1 rounded-full flex items-center gap-1 border border-[#B6D3EE]">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#1860A3]"></span>
                                             {mat.habilitados} Habilitados
                                         </span>
-                                        <span className="bg-rose-50 text-rose-600 text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 border border-rose-100">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                                        <span className="bg-[#FEF2F2] text-[#B91C1C] text-badge font-bold px-2.5 py-1 rounded-full flex items-center gap-1 border border-[#FECACA]">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#B91C1C]"></span>
                                             {mat.inhabilitados} Inhabilitados
                                         </span>
                                     </div>
@@ -295,7 +274,7 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
                                             e.stopPropagation();
                                             onSeleccionarMateria(mat);
                                         }}
-                                        className={`w-full ${tema.btnBg} font-bold text-xs py-2.5 px-4 rounded-xl transition duration-200 flex items-center justify-between cursor-pointer group shadow-xs`}
+                                        className={`w-full ${tema.btnBg} font-bold text-secondary py-2.5 px-4 rounded-xl transition duration-200 flex items-center justify-between cursor-pointer group shadow-xs`}
                                     >
                                         <span className="flex items-center gap-1.5">
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -322,15 +301,15 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
                                 <div className="flex items-center gap-4 min-w-0">
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[10px] font-black text-primary-blue bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md tracking-wider">
+                                            <span className="text-badge font-black text-primary-blue bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md tracking-wider">
                                                 {mat.codigo}
                                             </span>
-                                            <h3 className="font-extrabold text-sm text-[#1A365D]">{textoAsignatura(mat.nombre)}</h3>
-                                            <span className="bg-emerald-50 text-emerald-600 font-bold px-2.5 py-0.5 rounded-full text-[10px] border border-emerald-200">
+                                            <h3 className="font-extrabold text-table-name text-[#1A365D]">{textoAsignatura(mat.nombre)}</h3>
+                                            <span className="bg-[#E8F1FB] text-[#124B83] font-bold px-2.5 py-0.5 rounded-full text-badge border border-[#B6D3EE]">
                                                 {textoInterfaz(mat.estado)}
                                             </span>
                                         </div>
-                                        <p className="text-xs text-slate-500 font-medium mt-0.5">
+                                        <p className="text-secondary text-slate-500 font-medium mt-0.5">
                                             Docente: {textoNombre(mat.docente)} &bull; {mat.estudiantesInscritos} estudiantes registrados
                                         </p>
                                     </div>
@@ -338,10 +317,10 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
 
                                 <div className="flex items-center gap-4 self-end sm:self-center">
                                     <div className="flex items-center gap-2">
-                                        <span className="bg-emerald-50 text-emerald-700 text-[11px] font-bold px-2.5 py-1 rounded-full border border-emerald-100">
+                                        <span className="bg-[#E8F1FB] text-[#124B83] text-badge font-bold px-2.5 py-1 rounded-full border border-[#B6D3EE]">
                                             {mat.habilitados} Hab.
                                         </span>
-                                        <span className="bg-rose-50 text-rose-600 text-[11px] font-bold px-2.5 py-1 rounded-full border border-rose-100">
+                                        <span className="bg-[#FEF2F2] text-[#B91C1C] text-badge font-bold px-2.5 py-1 rounded-full border border-[#FECACA]">
                                             {mat.inhabilitados} Inhab.
                                         </span>
                                     </div>
@@ -349,7 +328,7 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
                                     <button
                                         type="button"
                                         onClick={() => onSeleccionarMateria(mat)}
-                                        className="bg-primary-blue hover:bg-blue-700 text-white font-bold text-xs py-2 px-4 rounded-xl transition shadow-xs cursor-pointer flex items-center gap-1.5"
+                                        className="bg-primary-blue hover:bg-blue-700 text-white font-bold text-secondary py-2 px-4 rounded-xl transition shadow-xs cursor-pointer flex items-center gap-1.5"
                                     >
                                         <span>Gestionar Habilitacion</span>
                                         <span>→</span>
@@ -369,10 +348,10 @@ export default function GestionMateriasAdmin({ onSeleccionarMateria }) {
                     </svg>
                 </div>
                 <div>
-                    <h4 className="font-extrabold text-xs text-[#1A365D]">
+                    <h4 className="font-extrabold text-secondary text-[#1A365D]">
                         Registro de Auditoría Institucional
                     </h4>
-                    <p className="text-[11px] text-slate-500 font-medium">
+                    <p className="text-badge text-slate-500 font-medium">
                         La lista de asignaturas y sus evaluaciones está sincronizada con el Sistema Central de la Universidad Mayor de San Simón.
                     </p>
                 </div>

@@ -27,10 +27,10 @@ export default function PanelAulasCruzadas({ alertas, rol, onReubicar }) {
     }, [alertas, strBusqueda]);
 
     return (
-        <section className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 space-y-3 min-w-0" aria-label="Estudiantes en un aula diferente">
+        <section className="bg-white border border-[#D7E4F0] rounded-3xl p-4 sm:p-5 space-y-3 min-w-0" aria-label="Estudiantes en un aula diferente">
             <div className="flex items-center justify-between gap-2">
                 <h4 className="text-sm font-black text-[#003770]">Estudiantes en un aula diferente</h4>
-                <span className={`text-[11px] font-black px-2 py-0.5 rounded-full ${alertas.length ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-500"}`}>
+                <span className={`text-[11px] font-black px-2 py-0.5 rounded-full ${alertas.length ? "bg-[#FDECEF] text-[#B4233C]" : "bg-[#E8F1FB] text-[#124B83]"}`}>
                     {alertas.length}
                 </span>
             </div>
@@ -49,11 +49,11 @@ export default function PanelAulasCruzadas({ alertas, rol, onReubicar }) {
             )}
 
             {alertas.length === 0 ? (
-                <p className="text-xs text-slate-400 font-semibold py-6 text-center">
+                <p className="text-xs text-[#64748B] font-semibold py-6 text-center">
                     Ningún estudiante se presentó en un aula que no es la suya.
                 </p>
             ) : alertasFiltradas.length === 0 ? (
-                <p className="text-xs text-slate-400 font-semibold py-6 text-center">Sin resultados para «{strBusqueda}».</p>
+                <p className="text-xs text-[#64748B] font-semibold py-6 text-center">Sin resultados para «{strBusqueda}».</p>
             ) : (
                 <ul className="space-y-2.5 max-h-[34rem] overflow-y-auto pr-3 [scrollbar-gutter:stable]">
                     <ReporteLista filtros={[strBusqueda]} datos={() => reporteColumnas(alertasFiltradas, [["Estudiante", a => textoNombre(a.estudiante)], ["SIS", a => a.codSis], ["Aula de intento", a => a.aulaActual], ["Aula asignada", a => a.aulaAsignada], ["Hora", a => a.hora]])} titulo="Alertas de aulas cruzadas"  as="li" />
